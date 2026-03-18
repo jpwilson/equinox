@@ -150,7 +150,7 @@ func (s *Server) syncMarkets(ctx context.Context) error {
 		wg.Add(1)
 		go func(v venue.Venue) {
 			defer wg.Done()
-			markets, err := v.FetchMarkets(ctx, 50)
+			markets, err := v.FetchMarkets(ctx, 100)
 			if err != nil {
 				mu.Lock()
 				errs = append(errs, fmt.Sprintf("%s: %v", v.Name(), err))

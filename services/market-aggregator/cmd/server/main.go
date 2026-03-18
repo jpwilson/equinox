@@ -1,4 +1,4 @@
-// Equinox — Cross-Venue Prediction Market Aggregation & Routing Simulation
+// Equinox: Cross-Venue Prediction Market Aggregation & Routing Simulation
 //
 // This is the entry point for the Equinox server. It wires together:
 // - Venue adapters (Polymarket, Kalshi, Manifold Markets)
@@ -87,7 +87,7 @@ func main() {
 
 	go func() {
 		log.Printf("INFO: Equinox server starting on http://localhost:%s", port)
-		fmt.Printf("\n  Equinox — Prediction Market Aggregator\n")
+		fmt.Printf("\n  Equinox | Prediction Market Aggregator\n")
 		fmt.Printf("  Dashboard:  http://localhost:%s\n", port)
 		fmt.Printf("  Markets:    http://localhost:%s/markets\n", port)
 		fmt.Printf("  Matches:    http://localhost:%s/matches\n", port)

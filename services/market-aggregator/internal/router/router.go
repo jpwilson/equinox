@@ -234,13 +234,13 @@ func (r *Router) checkWarnings(mkt model.Market, req model.RouteRequest) []strin
 
 	if mkt.Liquidity > 0 && req.Amount > mkt.Liquidity*0.1 {
 		warnings = append(warnings, fmt.Sprintf(
-			"Order size ($%.0f) exceeds 10%% of venue liquidity ($%.0f) — expect significant slippage",
+			"Order size ($%.0f) exceeds 10%% of venue liquidity ($%.0f). Expect significant slippage",
 			req.Amount, mkt.Liquidity,
 		))
 	}
 
 	if mkt.Volume < 1000 {
-		warnings = append(warnings, "Low trading volume — price may be stale or unreliable")
+		warnings = append(warnings, "Low trading volume. Price may be stale or unreliable")
 	}
 
 	return warnings

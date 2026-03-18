@@ -7,7 +7,7 @@
 // Key normalization challenges:
 // - Uses a CPMM (constant product market maker) mechanism
 // - Probability is directly available (not price-based)
-// - No traditional order book — prices come from the AMM
+// - No traditional order book; prices come from the AMM
 // - Mix of play-money and real-money markets
 package manifold
 
@@ -67,47 +67,53 @@ type pool struct {
 }
 
 // FetchMarkets retrieves active markets from Manifold's API.
+// We fetch by multiple sort orders to maximize the chance of finding
+// cross-venue overlap with Polymarket and Kalshi.
 func (c *Client) FetchMarkets(ctx context.Context, limit int) ([]model.Market, error) {
-	// Fetch open, non-resolved markets sorted by activity
-	url := fmt.Sprintf("%s/search-markets?limit=%d&sort=liquidity&filter=open&contractType=BINARY", baseURL, limit)
+	seen := make(map[string]bool)
+	var allMarkets []model.Market
 
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("manifold: creating request: %w", err)
+	// Fetch by liquidity (deepest markets) and by volume (most traded)
+	sorts := []string{"liquidity", "score"}
+	perSort := limit / len(sorts)
+	if perSort < 20 {
+		perSort = 20
 	}
 
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("manifold: fetching markets: %w", err)
-	}
-	defer resp.Body.Close()
+	for _, sort := range sorts {
+		url := fmt.Sprintf("%s/search-markets?limit=%d&sort=%s&filter=open&contractType=BINARY", baseURL, perSort, sort)
 
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("manifold: unexpected status %d", resp.StatusCode)
-	}
-
-	var raw []manifoldMarket
-	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
-		return nil, fmt.Errorf("manifold: decoding response: %w", err)
-	}
-
-	markets := make([]model.Market, 0, len(raw))
-	for _, mm := range raw {
-		if mm.IsResolved {
+		req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+		if err != nil {
 			continue
 		}
-		m := c.normalize(mm)
-		markets = append(markets, m)
+
+		resp, err := c.httpClient.Do(req)
+		if err != nil {
+			continue
+		}
+
+		var raw []manifoldMarket
+		json.NewDecoder(resp.Body).Decode(&raw)
+		resp.Body.Close()
+
+		for _, mm := range raw {
+			if mm.IsResolved || seen[mm.ID] {
+				continue
+			}
+			seen[mm.ID] = true
+			allMarkets = append(allMarkets, c.normalize(mm))
+		}
 	}
 
-	return markets, nil
+	return allMarkets, nil
 }
 
 // normalize converts a Manifold API market into our canonical model.
 func (c *Client) normalize(mm manifoldMarket) model.Market {
 	prob := mm.Probability
 
-	// Manifold gives probability directly — derive bid/ask from AMM pool
+	// Manifold gives probability directly. Derive bid/ask from AMM pool
 	// In a CPMM, there's no traditional order book. The probability IS the price.
 	// We add a small synthetic spread to reflect AMM slippage on small trades.
 	spread := 0.01 // 1% synthetic spread for AMM

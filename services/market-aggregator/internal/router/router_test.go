@@ -121,7 +121,7 @@ func TestRouteWarnsOnLargeOrder(t *testing.T) {
 
 	req := model.RouteRequest{
 		Outcome: "Yes",
-		Amount:  500, // 50% of liquidity — should trigger warning
+		Amount:  500, // 50% of liquidity, should trigger warning
 	}
 
 	decision := r.Route(req, match)

@@ -7,7 +7,7 @@
 // real-world outcome, regardless of differences in phrasing, venue, or
 // participant pool.
 //
-// This is deliberately distinct from "same market" — two venues may have
+// This is deliberately distinct from "same market". Two venues may have
 // entirely different participants, liquidity, and pricing for what is
 // functionally the same bet. We call this "event equivalence" rather than
 // "market equivalence" to acknowledge that the markets themselves are
@@ -54,7 +54,7 @@ type Config struct {
 // DefaultConfig returns sensible defaults for matching.
 func DefaultConfig() Config {
 	return Config{
-		MinConfidence:  0.4,
+		MinConfidence:  0.45,
 		TextWeight:     0.6,
 		CategoryWeight: 0.15,
 		TimeWeight:     0.25,
@@ -74,9 +74,16 @@ func New(cfg Config) *Matcher {
 // FindMatches takes markets from all venues and returns groups of markets
 // that appear to reference the same real-world event.
 func (m *Matcher) FindMatches(markets []model.Market) []model.MatchResult {
-	// Group by venue first — we only match across venues, not within
+	// Group by venue first; we only match across venues, not within.
+	// Filter out low-quality or novelty markets that aren't useful for comparison.
 	byVenue := make(map[string][]model.Market)
 	for _, mkt := range markets {
+		if mkt.Volume < 100 && mkt.Liquidity < 100 {
+			continue // Skip markets with negligible activity
+		}
+		if isNoveltyMarket(mkt.Question) {
+			continue // Skip meme/novelty markets
+		}
 		byVenue[mkt.VenueSlug] = append(byVenue[mkt.VenueSlug], mkt)
 	}
 
@@ -179,7 +186,7 @@ func (m *Matcher) compare(a, b model.Market) (float64, string, string) {
 }
 
 // textSimilarity computes normalized token overlap between two questions.
-// This is a simple but effective baseline — it handles rewordings like
+// This is a simple but effective baseline. It handles rewordings like
 // "Will Trump win?" vs "Trump to win the election?" reasonably well.
 func textSimilarity(a, b string) float64 {
 	tokensA := tokenize(a)
@@ -272,7 +279,7 @@ func categoryMatch(a, b string) float64 {
 // Score decays over 30 days to 0.
 func timeProximity(a, b time.Time) float64 {
 	if a.IsZero() || b.IsZero() {
-		return 0.5 // Can't tell — give partial credit
+		return 0.5 // Can't tell; give partial credit
 	}
 
 	diff := math.Abs(a.Sub(b).Hours())
@@ -294,6 +301,23 @@ func inferEventTitle(a, b model.Market) string {
 		return a.Question
 	}
 	return b.Question
+}
+
+// isNoveltyMarket returns true for meme/joke markets that would
+// clutter results without adding analytical value.
+func isNoveltyMarket(question string) bool {
+	q := strings.ToLower(question)
+	noveltyPhrases := []string{
+		"gta vi", "gta 6",
+		"jesus christ return",
+		"second coming",
+	}
+	for _, phrase := range noveltyPhrases {
+		if strings.Contains(q, phrase) {
+			return true
+		}
+	}
+	return false
 }
 
 func formatScore(label string, score float64) string {

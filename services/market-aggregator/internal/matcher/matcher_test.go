@@ -35,10 +35,10 @@ func TestTextSimilarity(t *testing.T) {
 			maxSim: 0.15,
 		},
 		{
-			name:   "same topic different framing — known limitation",
+			name:   "same topic different framing (known limitation)",
 			a:      "Bitcoin price above $100,000 by end of 2024?",
 			b:      "Will BTC exceed 100000 USD before 2025?",
-			minSim: 0.0, // "Bitcoin" vs "BTC" — token-based matching can't resolve abbreviations
+			minSim: 0.0, // "Bitcoin" vs "BTC": token-based matching can't resolve abbreviations
 			maxSim: 0.3, // This is a documented limitation of rule-based matching
 		},
 		{
@@ -146,6 +146,8 @@ func TestFindMatches(t *testing.T) {
 			Question:  "Will Trump win the 2024 presidential election?",
 			Category:  "politics",
 			CloseTime: closeTime,
+			Volume:    1000000,
+			Liquidity: 500000,
 			Outcomes: []model.Outcome{
 				{Name: "Yes", Probability: 0.55, BestBid: 0.54, BestAsk: 0.56},
 				{Name: "No", Probability: 0.45, BestBid: 0.44, BestAsk: 0.46},
@@ -157,6 +159,8 @@ func TestFindMatches(t *testing.T) {
 			Question:  "Trump to win 2024 presidential election",
 			Category:  "politics",
 			CloseTime: closeTime,
+			Volume:    800000,
+			Liquidity: 400000,
 			Outcomes: []model.Outcome{
 				{Name: "Yes", Probability: 0.53, BestBid: 0.52, BestAsk: 0.54},
 				{Name: "No", Probability: 0.47, BestBid: 0.46, BestAsk: 0.48},
@@ -168,6 +172,8 @@ func TestFindMatches(t *testing.T) {
 			Question:  "Will Bitcoin reach $100,000?",
 			Category:  "crypto",
 			CloseTime: closeTime.Add(60 * 24 * time.Hour),
+			Volume:    50000,
+			Liquidity: 20000,
 			Outcomes: []model.Outcome{
 				{Name: "Yes", Probability: 0.70, BestBid: 0.69, BestAsk: 0.71},
 				{Name: "No", Probability: 0.30, BestBid: 0.29, BestAsk: 0.31},

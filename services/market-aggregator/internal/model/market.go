@@ -20,7 +20,7 @@ type Event struct {
 }
 
 // Market represents a single tradeable contract on a specific venue.
-// This is the canonical internal representation — venue adapters translate
+// This is the canonical internal representation. Venue adapters translate
 // their native formats into this structure.
 type Market struct {
 	ID          string

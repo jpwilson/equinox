@@ -73,7 +73,7 @@ func TestStorePersistence(t *testing.T) {
 	store1, _ := NewStore(path)
 	store1.Create("Q1", "A1", "cat")
 
-	// Create new store from same file — should load existing data
+	// Create new store from same file; should load existing data
 	store2, err := NewStore(path)
 	if err != nil {
 		t.Fatalf("NewStore reload: %v", err)

@@ -13,7 +13,7 @@ COPY . .
 # Build the binary
 RUN CGO_ENABLED=0 GOOS=linux go build -o /equinox ./cmd/server
 
-# Runtime stage — minimal image
+# Runtime stage (minimal image)
 FROM alpine:3.19
 
 RUN apk --no-cache add ca-certificates

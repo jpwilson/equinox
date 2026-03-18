@@ -149,7 +149,7 @@ func (c *Client) normalize(km kalshiMarket) model.Market {
 
 	question := km.Title
 	if km.Subtitle != "" {
-		question = km.Title + " — " + km.Subtitle
+		question = km.Title + ": " + km.Subtitle
 	}
 
 	category := strings.ToLower(km.Category)
