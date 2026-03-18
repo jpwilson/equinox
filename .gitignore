@@ -1,0 +1,21 @@
+# Binaries
+bin/
+*.exe
+equinox
+
+# Test artifacts
+coverage.out
+coverage.html
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Docker
+docker-compose.override.yml

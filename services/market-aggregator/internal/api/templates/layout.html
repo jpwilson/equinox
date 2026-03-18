@@ -1,0 +1,103 @@
+{{define "layout"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equinox — {{.Title}}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: #e0e0e5; line-height: 1.6; }
+        a { color: #7c93f5; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        nav { background: #12121a; border-bottom: 1px solid #2a2a3a; padding: 0 2rem; display: flex; align-items: center; height: 56px; }
+        nav .logo { font-size: 1.1rem; font-weight: 700; color: #7c93f5; margin-right: 2rem; letter-spacing: 0.5px; }
+        nav .links { display: flex; gap: 0.25rem; }
+        nav .links a { padding: 0.5rem 1rem; border-radius: 6px; color: #8888a0; font-size: 0.9rem; transition: all 0.15s; }
+        nav .links a:hover, nav .links a.active { background: #1a1a2e; color: #e0e0e5; text-decoration: none; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        h1 { font-size: 1.5rem; margin-bottom: 1.5rem; color: #ffffff; }
+        h2 { font-size: 1.2rem; margin-bottom: 1rem; color: #c0c0d0; }
+
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat { background: #12121a; border: 1px solid #2a2a3a; border-radius: 8px; padding: 1.25rem; }
+        .stat .label { font-size: 0.8rem; color: #6a6a80; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat .value { font-size: 1.8rem; font-weight: 700; color: #ffffff; margin-top: 0.25rem; }
+
+        .card { background: #12121a; border: 1px solid #2a2a3a; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+        .card h3 { font-size: 1rem; color: #ffffff; margin-bottom: 0.75rem; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 0.75rem; font-size: 0.75rem; color: #6a6a80; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #2a2a3a; }
+        td { padding: 0.75rem; border-bottom: 1px solid #1a1a2a; font-size: 0.9rem; }
+        tr:hover td { background: #15151f; }
+
+        .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .badge-poly { background: #1a1040; color: #8b5cf6; }
+        .badge-kalshi { background: #0a2540; color: #00c2ff; }
+        .badge-manifold { background: #0a3520; color: #22c55e; }
+        .badge-confidence { background: #2a1a00; color: #f59e0b; }
+
+        .btn { display: inline-block; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 500; border: none; cursor: pointer; transition: all 0.15s; }
+        .btn-primary { background: #7c93f5; color: #0a0a0f; }
+        .btn-primary:hover { background: #9aacf7; text-decoration: none; }
+        .btn-danger { background: #3a1520; color: #f87171; border: 1px solid #5a2030; }
+        .btn-danger:hover { background: #4a1a28; }
+        .btn-sm { padding: 0.25rem 0.6rem; font-size: 0.8rem; }
+
+        .prob { font-weight: 600; font-variant-numeric: tabular-nums; }
+        .prob-high { color: #22c55e; }
+        .prob-mid { color: #f59e0b; }
+        .prob-low { color: #f87171; }
+
+        .sync-bar { background: #12121a; border: 1px solid #2a2a3a; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+        .sync-bar .info { font-size: 0.85rem; color: #6a6a80; }
+
+        .faq-entry { margin-bottom: 1.5rem; }
+        .faq-q { font-weight: 600; color: #ffffff; font-size: 1.05rem; margin-bottom: 0.5rem; cursor: pointer; }
+        .faq-q::before { content: "Q: "; color: #7c93f5; }
+        .faq-a { color: #b0b0c0; white-space: pre-line; }
+        .faq-meta { font-size: 0.75rem; color: #4a4a60; margin-top: 0.5rem; }
+        .faq-actions { margin-top: 0.5rem; display: flex; gap: 0.5rem; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; color: #8888a0; margin-bottom: 0.25rem; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.5rem; background: #1a1a2a; border: 1px solid #2a2a3a; border-radius: 6px; color: #e0e0e5; font-size: 0.9rem; font-family: inherit; }
+        .form-group textarea { min-height: 120px; resize: vertical; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: #12121a; border: 1px solid #2a2a3a; border-radius: 12px; padding: 1.5rem; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
+        .modal h2 { margin-bottom: 1rem; }
+
+        .match-group { border: 1px solid #2a2a3a; border-radius: 8px; margin-bottom: 1.5rem; overflow: hidden; }
+        .match-header { background: #15151f; padding: 1rem 1.25rem; border-bottom: 1px solid #2a2a3a; display: flex; justify-content: space-between; align-items: center; }
+        .match-body { padding: 1rem 1.25rem; }
+
+        .price-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
+        .venue-card { background: #1a1a2a; border-radius: 6px; padding: 1rem; }
+        .venue-card h4 { margin-bottom: 0.5rem; }
+
+        .empty-state { text-align: center; padding: 3rem; color: #6a6a80; }
+        .empty-state p { margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">EQUINOX</div>
+        <div class="links">
+            <a href="/" class="{{if eq .Title "Dashboard"}}active{{end}}">Dashboard</a>
+            <a href="/markets" class="{{if eq .Title "Markets"}}active{{end}}">Markets</a>
+            <a href="/matches" class="{{if eq .Title "Matched Markets"}}active{{end}}">Matches</a>
+            <a href="/routing" class="{{if eq .Title "Routing Simulator"}}active{{end}}">Routing</a>
+            <a href="/faq" class="{{if eq .Title "FAQ"}}active{{end}}">FAQ</a>
+        </div>
+    </nav>
+    <div class="container">
+        {{template "content" .}}
+    </div>
+</body>
+</html>
+{{end}}

@@ -1,0 +1,85 @@
+{{template "layout" .}}
+{{define "content"}}
+<h1>Dashboard</h1>
+
+<div class="sync-bar">
+    <div class="info">
+        {{if .LastSync.IsZero}}
+            No data synced yet. Click Sync to fetch markets from all venues.
+        {{else}}
+            Last synced: {{timeformat .LastSync}}
+        {{end}}
+    </div>
+    <button class="btn btn-primary" onclick="syncMarkets()">Sync Markets</button>
+</div>
+
+<div class="stats">
+    <div class="stat">
+        <div class="label">Venues Connected</div>
+        <div class="value">{{.VenueCount}}</div>
+    </div>
+    <div class="stat">
+        <div class="label">Total Markets</div>
+        <div class="value">{{.TotalMarkets}}</div>
+    </div>
+    <div class="stat">
+        <div class="label">Cross-Venue Matches</div>
+        <div class="value">{{.TotalMatches}}</div>
+    </div>
+</div>
+
+{{if gt .TotalMatches 0}}
+<h2>Recent Matches</h2>
+{{range .Matches}}
+<div class="card">
+    <h3>{{.EventTitle}}</h3>
+    <div class="price-compare">
+        {{range .Markets}}
+        <div class="venue-card">
+            <h4><span class="badge badge-{{lower .VenueSlug}}">{{.VenueSlug}}</span></h4>
+            <p style="font-size:0.85rem; color:#8888a0; margin: 0.5rem 0;">{{.Question}}</p>
+            {{range .Outcomes}}
+            <div style="display:flex; justify-content:space-between; margin-top:0.25rem;">
+                <span>{{.Name}}</span>
+                <span class="prob {{if gt .Probability 0.7}}prob-high{{else if gt .Probability 0.4}}prob-mid{{else}}prob-low{{end}}">{{pct .Probability}}</span>
+            </div>
+            {{end}}
+        </div>
+        {{end}}
+    </div>
+    <div class="faq-meta" style="margin-top:0.75rem;">
+        Confidence: <span class="badge badge-confidence">{{pct .Confidence}}</span> — {{.Method}}
+    </div>
+</div>
+{{end}}
+{{else if gt .TotalMarkets 0}}
+<div class="card">
+    <div class="empty-state">
+        <p>Markets loaded but no cross-venue matches found yet.</p>
+        <p style="font-size:0.85rem;">This can happen if venues don't currently share overlapping events.</p>
+    </div>
+</div>
+{{end}}
+
+<script>
+async function syncMarkets() {
+    const btn = event.target;
+    btn.textContent = 'Syncing...';
+    btn.disabled = true;
+    try {
+        const resp = await fetch('/api/sync', { method: 'POST' });
+        if (resp.ok) {
+            location.reload();
+        } else {
+            const err = await resp.text();
+            alert('Sync failed: ' + err);
+        }
+    } catch (e) {
+        alert('Sync error: ' + e.message);
+    } finally {
+        btn.textContent = 'Sync Markets';
+        btn.disabled = false;
+    }
+}
+</script>
+{{end}}

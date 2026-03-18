@@ -1,0 +1,61 @@
+{{template "layout" .}}
+{{define "content"}}
+<h1>Markets</h1>
+
+<div class="sync-bar">
+    <div class="info" style="display:flex; gap:0.5rem;">
+        Filter:
+        <a href="/markets" class="btn btn-sm {{if eq .Filter ""}}btn-primary{{end}}">All</a>
+        {{range .Venues}}
+        <a href="/markets?venue={{.Slug}}" class="btn btn-sm {{if eq $.Filter .Slug}}btn-primary{{end}}">{{.Name}}</a>
+        {{end}}
+    </div>
+    <button class="btn btn-primary" onclick="fetch('/api/sync',{method:'POST'}).then(()=>location.reload())">Sync</button>
+</div>
+
+{{if .Markets}}
+<table>
+    <thead>
+        <tr>
+            <th>Venue</th>
+            <th>Question</th>
+            <th>Category</th>
+            <th>Yes</th>
+            <th>No</th>
+            <th>Volume</th>
+            <th>Liquidity</th>
+            <th>Closes</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{range .Markets}}
+        <tr>
+            <td><span class="badge badge-{{lower .VenueSlug}}">{{.VenueSlug}}</span></td>
+            <td><a href="{{.SourceURL}}" target="_blank">{{.Question}}</a></td>
+            <td>{{.Category}}</td>
+            {{range .Outcomes}}
+                {{if eq .Name "Yes"}}
+                <td class="prob {{if gt .Probability 0.7}}prob-high{{else if gt .Probability 0.4}}prob-mid{{else}}prob-low{{end}}">{{pct .Probability}}</td>
+                {{end}}
+                {{if eq .Name "No"}}
+                <td class="prob {{if gt .Probability 0.7}}prob-high{{else if gt .Probability 0.4}}prob-mid{{else}}prob-low{{end}}">{{pct .Probability}}</td>
+                {{end}}
+            {{end}}
+            {{if lt (len .Outcomes) 2}}<td>—</td>{{end}}
+            {{if lt (len .Outcomes) 1}}<td>—</td>{{end}}
+            <td>{{dollars .Volume}}</td>
+            <td>{{dollars .Liquidity}}</td>
+            <td>{{timeformat .CloseTime}}</td>
+        </tr>
+        {{end}}
+    </tbody>
+</table>
+{{else}}
+<div class="card">
+    <div class="empty-state">
+        <p>No markets loaded yet.</p>
+        <button class="btn btn-primary" onclick="fetch('/api/sync',{method:'POST'}).then(()=>location.reload())">Sync Markets</button>
+    </div>
+</div>
+{{end}}
+{{end}}

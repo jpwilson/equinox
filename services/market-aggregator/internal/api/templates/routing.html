@@ -1,0 +1,113 @@
+{{template "layout" .}}
+{{define "content"}}
+<h1>Routing Simulator</h1>
+<p style="color:#6a6a80; margin-bottom:1.5rem;">Simulate where a hypothetical order would be routed across venues.</p>
+
+<div class="card" style="margin-bottom:2rem;">
+    <h3>Submit a Hypothetical Order</h3>
+    <form id="routeForm" onsubmit="routeOrder(event)" style="margin-top:1rem;">
+        <div style="display:grid; grid-template-columns:1fr 150px 150px auto; gap:1rem; align-items:end;">
+            <div class="form-group">
+                <label>Market Question</label>
+                <select id="routeQuestion" style="width:100%; padding:0.5rem; background:#1a1a2a; border:1px solid #2a2a3a; border-radius:6px; color:#e0e0e5;">
+                    {{if .Matches}}
+                        {{range .Matches}}
+                        <option value="{{.EventTitle}}">{{.EventTitle}}</option>
+                        {{end}}
+                    {{else}}
+                        <option value="">No matched markets — sync first</option>
+                    {{end}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Outcome</label>
+                <select id="routeOutcome" style="width:100%; padding:0.5rem; background:#1a1a2a; border:1px solid #2a2a3a; border-radius:6px; color:#e0e0e5;">
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Amount ($)</label>
+                <input type="number" id="routeAmount" value="100" min="1" step="1">
+            </div>
+            <button type="submit" class="btn btn-primary" style="height:38px;">Route</button>
+        </div>
+    </form>
+</div>
+
+<div id="routeResult" style="display:none;">
+    <h2>Routing Decision</h2>
+    <div id="routeContent"></div>
+</div>
+
+{{if not .Matches}}
+<div class="card">
+    <div class="empty-state">
+        <p>Sync markets first to find cross-venue matches for routing.</p>
+        <button class="btn btn-primary" onclick="fetch('/api/sync',{method:'POST'}).then(()=>location.reload())">Sync Markets</button>
+    </div>
+</div>
+{{end}}
+
+<script>
+async function routeOrder(e) {
+    e.preventDefault();
+    const question = document.getElementById('routeQuestion').value;
+    const outcome = document.getElementById('routeOutcome').value;
+    const amount = parseFloat(document.getElementById('routeAmount').value);
+
+    try {
+        const resp = await fetch('/api/route', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({question, outcome, amount})
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+            document.getElementById('routeResult').style.display = 'block';
+            document.getElementById('routeContent').innerHTML = `<div class="card"><p style="color:#f87171;">${data.error || 'Routing failed'}</p></div>`;
+            return;
+        }
+
+        let html = `
+            <div class="card" style="border-color:#22c55e40;">
+                <h3 style="color:#22c55e;">Selected: ${data.SelectedVenue}</h3>
+                <p style="margin:0.5rem 0; color:#8888a0;">${data.Market.Question}</p>
+                <div style="margin:1rem 0;">
+                    <strong>Reasons:</strong>
+                    <ul style="margin-top:0.5rem; padding-left:1.5rem;">
+                        ${data.Reasons.map(r => `<li style="margin-bottom:0.25rem;">${r}</li>`).join('')}
+                    </ul>
+                </div>
+                ${data.Warnings && data.Warnings.length ? `
+                    <div style="background:#2a1a00; padding:0.75rem; border-radius:6px; margin-top:1rem;">
+                        <strong style="color:#f59e0b;">Warnings:</strong>
+                        <ul style="margin-top:0.25rem; padding-left:1.5rem; color:#f59e0b;">
+                            ${data.Warnings.map(w => `<li>${w}</li>`).join('')}
+                        </ul>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+
+        if (data.Alternatives && data.Alternatives.length) {
+            html += '<h2 style="margin-top:1.5rem;">Alternatives Considered</h2>';
+            data.Alternatives.forEach(alt => {
+                html += `
+                    <div class="card">
+                        <h3>${alt.VenueSlug}</h3>
+                        <p style="color:#8888a0;">${alt.Reason}</p>
+                    </div>
+                `;
+            });
+        }
+
+        document.getElementById('routeResult').style.display = 'block';
+        document.getElementById('routeContent').innerHTML = html;
+    } catch (e) {
+        alert('Error: ' + e.message);
+    }
+}
+</script>
+{{end}}

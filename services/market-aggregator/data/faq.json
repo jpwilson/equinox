@@ -1,0 +1,92 @@
+[
+  {
+    "id": "1",
+    "question": "What is a 'market' — and if each venue has different participants, are cross-venue markets really the same market?",
+    "answer": "Strictly speaking, no. A market is constituted by its participants — the specific set of buyers and sellers, the liquidity they provide, and the price discovery that emerges from their interaction. Polymarket's participant pool (crypto-native, global) is fundamentally different from Kalshi's (US-regulated, institutional-leaning) or Manifold's (community-driven, mixed play/real money).\n\nWhat IS the same is the underlying event — the real-world outcome being predicted. We deliberately distinguish between 'market equivalence' (same trading environment) and 'event equivalence' (same real-world reference). Our system detects event equivalence, not market equivalence.\n\nThis distinction matters for routing: even though two markets reference the same event, their prices may legitimately differ because different participant pools have different information, risk tolerances, and access constraints. A price discrepancy isn't necessarily an arbitrage opportunity — it may reflect genuine informational asymmetry between communities.\n\nNormalization across venues preserves each market's native characteristics (price format, spread, liquidity) while mapping them to a shared schema. We normalize the representation, not the market itself.",
+    "category": "definition",
+    "order": 1,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "2",
+    "question": "What does 'routing' actually mean here? Is it just finding the cheapest price?",
+    "answer": "Routing means: given that you want to take a position on a specific real-world outcome, which venue should you use? It's analogous to smart order routing (SOR) in traditional equities markets, where a broker decides whether to send your order to NYSE, NASDAQ, or another exchange.\n\nIt's NOT just about the cheapest price. A naive router that always picks the lowest ask price would be like a shopper who always buys from the store with the lowest sticker price, ignoring that the store might be out of stock (no liquidity), charge high shipping (wide spread), or be unreliable (low volume/stale prices).\n\nOur router evaluates four factors:\n1. **Price**: Best available ask for buying, best bid for selling\n2. **Spread**: Tighter spread = lower implicit cost of executing\n3. **Liquidity**: Can the venue absorb your order size without moving the price against you?\n4. **Volume**: Is this market actively traded, or is the price stale?\n\nThe router produces a weighted score and — critically — explains WHY it chose a venue. The explanation is more valuable than the recommendation, because it surfaces the tradeoffs a human decision-maker needs to understand.",
+    "category": "architecture",
+    "order": 2,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "3",
+    "question": "Don't prediction market venues already optimize internally? What's the value of cross-venue comparison?",
+    "answer": "Each venue optimizes within its own ecosystem — Polymarket's AMM provides the best price given its liquidity pool, Kalshi's order book matches buyers and sellers on their platform. But none of them have incentive to tell you that a better price exists elsewhere.\n\nThis is exactly the same dynamic as traditional finance: NYSE doesn't tell you that NASDAQ has a better price for the same stock. That's why Reg NMS (National Market System) exists — to mandate best-execution routing across venues. Prediction markets have no equivalent regulation.\n\nThe value of cross-venue comparison is:\n1. **Price transparency**: See the same event priced across multiple participant pools\n2. **Informational diversity**: Different venues attract different types of informed traders. Price divergence may signal where smart money is positioning.\n3. **Execution quality**: If you're going to trade, you should know where you'll get the best fill\n4. **Market structure research**: Understanding how fragmented prediction markets are is itself valuable for anyone building in this space\n\nThe prototype doesn't execute trades — but it demonstrates that the infrastructure for cross-venue comparison is technically feasible.",
+    "category": "architecture",
+    "order": 3,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "4",
+    "question": "How do you define 'equivalent' markets, and why is this hard?",
+    "answer": "We define two markets as 'event-equivalent' if they will resolve based on the same real-world outcome. This sounds simple but is surprisingly difficult:\n\n**Naming ambiguity**: 'Will Trump win the 2024 election?' vs 'Trump to win 2024 US presidential election' vs 'Republican candidate wins presidency 2024' — these may or may not be the same bet depending on resolution criteria.\n\n**Resolution criteria differences**: One venue might resolve on the AP election call, another on the Electoral College vote, another on inauguration. Same event, different resolution triggers, potentially different outcomes.\n\n**Structural differences**: A binary Yes/No market on 'Trump wins' is different from a multi-outcome market on 'Who wins the presidency?' — but they contain overlapping information.\n\n**Temporal differences**: Markets with different close dates may reference the same event but capture different time horizons of information.\n\nOur approach uses a hybrid scoring system: text similarity (60% weight), category matching (15%), and temporal proximity (25%). This is deliberately rule-based rather than ML-based — it's transparent, debuggable, and doesn't require training data. The tradeoff is that it's less robust to creative rephrasing. We document the confidence score and matching method for every detected equivalence.",
+    "category": "methodology",
+    "order": 4,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "5",
+    "question": "Why not use AI/embeddings for market matching instead of text similarity?",
+    "answer": "We could, and it would likely improve recall for creatively rephrased markets. But there are deliberate reasons we started with a rule-based approach:\n\n1. **Transparency**: When the system says two markets match with 0.75 confidence, you can trace exactly why — which tokens overlapped, did the categories match, how close are the close dates. With embeddings, the match is a black box.\n\n2. **Debuggability**: When the system makes a wrong match (or misses a right one), you can adjust weights, add stop words, or modify the scoring. With embeddings, you'd need to fine-tune a model.\n\n3. **No training data needed**: We don't have a labeled dataset of 'these markets are equivalent.' Rule-based matching works out of the box.\n\n4. **Latency and cost**: Embedding-based matching requires either an external API call (cost, latency, dependency) or a local model (resource requirements).\n\nThe architecture is designed so that matching is a pluggable component. Adding an embedding-based matcher alongside the rule-based one is a natural next step — you could ensemble them for higher accuracy. The current approach establishes the baseline and the evaluation framework.",
+    "category": "tradeoff",
+    "order": 5,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "6",
+    "question": "If a market shows a good price but has no depth, is that price real?",
+    "answer": "No — and this is one of the most important concepts in market microstructure. A displayed price without sufficient liquidity behind it is sometimes called a 'phantom price' or 'liquidity mirage.'\n\nConsider: Manifold shows a 'Yes' probability of 0.40 for some event, while Polymarket shows 0.55. Naive comparison says Manifold is cheaper. But Manifold might have $500 in the pool — buying $100 worth would move the price to 0.52 due to AMM slippage. Polymarket might have $500K in liquidity, meaning your $100 order barely moves the price.\n\nThis is why our router considers liquidity as 25% of the routing score, not just price. We also emit warnings when an order size exceeds 10% of venue liquidity.\n\nIn a production system, you'd want to simulate the actual execution path — 'if I buy $X of Yes shares, what's my average fill price after slippage?' This requires understanding each venue's market mechanism (AMM curve vs order book). Our prototype acknowledges this complexity and flags it rather than pretending all displayed prices are executable.",
+    "category": "tradeoff",
+    "order": 6,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "7",
+    "question": "Are price discrepancies between venues arbitrage opportunities or genuine disagreement?",
+    "answer": "Both, and telling them apart is non-trivial.\n\n**Genuine disagreement** arises because different venues have different participant pools with different information sets. Crypto-native traders on Polymarket may weight on-chain signals differently than institutional traders on Kalshi. Play-money bettors on Manifold may have different risk preferences entirely. These are not 'wrong' prices — they're different assessments from different communities.\n\n**Structural discrepancies** arise from differences in fees, settlement risk, capital lockup, and regulatory access. A market at 0.60 on Kalshi (regulated, insured) and 0.55 on Polymarket (unregulated, crypto custody) might actually be equivalent risk-adjusted values.\n\n**True arbitrage** (risk-free profit) is rare and short-lived because it requires:\n- The same resolution criteria on both venues\n- The ability to trade on both venues simultaneously\n- Accounting for fees, spreads, and settlement risk on both sides\n- Sufficient liquidity to execute without moving prices\n\nOur system surfaces price discrepancies and lets the user reason about which type they might be. We deliberately don't label anything as 'arbitrage' because making that determination requires judgment about factors we can't observe (resolution criteria alignment, participant intent, regulatory equivalence).",
+    "category": "tradeoff",
+    "order": 7,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "8",
+    "question": "How do different fee structures affect cross-venue price comparison?",
+    "answer": "Fees are a hidden but critical factor in comparing prices across venues. Each venue has a different fee model:\n\n- **Polymarket**: Fees are embedded in the AMM spread. No explicit trading fee, but the constant-product market maker extracts value through the bid-ask spread.\n- **Kalshi**: Explicit fee schedule (typically a few cents per contract). Fees are transparent but eat into the apparent price advantage.\n- **Manifold**: Different fee structures for play-money vs sweepstakes markets.\n\nWhen our router shows a price of 0.55 on Venue A vs 0.58 on Venue B, the effective cost to the trader might actually be 0.57 vs 0.59 after fees — narrowing the apparent advantage.\n\nOur current prototype does NOT account for fees in routing (this is documented as a known limitation). A production system would need a fee model per venue to compute effective execution cost. This is left as a known gap rather than implementing it incorrectly — we'd rather be transparent about what we don't capture than pretend the comparison is more precise than it is.",
+    "category": "tradeoff",
+    "order": 8,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "9",
+    "question": "What assumptions does this prototype make, and where would they break?",
+    "answer": "Key assumptions and their failure modes:\n\n1. **Binary markets are comparable**: We focus on Yes/No binary markets. Multi-outcome markets (e.g., 'Who wins?') require a different matching and comparison framework. This would break when comparing a binary 'Will X win?' with a multi-way 'Who will win?' market.\n\n2. **USD normalization is approximate**: Polymarket uses USDC (≈$1), Manifold uses play-money or sweepstakes currency. Direct volume comparison is misleading across these different monetary bases.\n\n3. **Prices are point-in-time snapshots**: We fetch prices once per sync, but markets move continuously. A routing decision based on stale prices could be wrong by the time you act on it.\n\n4. **Text similarity captures equivalence**: Our matcher assumes semantically similar questions reference the same event. This fails for markets with identical wording but different resolution criteria, or different wording but identical resolution criteria.\n\n5. **API stability**: We depend on three external APIs. Any of them could change, rate-limit, or go down. The system handles partial failures (continues with venues that respond) but cannot function if all venues are unavailable.\n\nEach assumption is a design boundary, not a flaw. The prototype demonstrates the architecture; a production system would need to address each of these systematically.",
+    "category": "architecture",
+    "order": 9,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  },
+  {
+    "id": "10",
+    "question": "Why Go, Docker, and Cloud Run? What are the tradeoffs of this stack?",
+    "answer": "**Go**: Chosen because (1) it's what Peak6 uses internally, (2) strong standard library for HTTP servers and JSON handling, (3) single binary compilation simplifies deployment, (4) good concurrency model for fetching from multiple venue APIs in parallel. Tradeoff: less ecosystem support for data science / ML if we wanted to add embedding-based matching.\n\n**Docker**: Universal deployment format. Build once, run anywhere — laptop, CI, cloud. The Go binary compiles into a ~15MB container with no runtime dependencies. Tradeoff: slight added complexity vs running the binary directly, but the consistency is worth it.\n\n**Cloud Run**: Serverless containers on GCP. Zero infrastructure management, scales to zero (no cost when not in use), scales up automatically. Perfect for a prototype that doesn't need persistent state beyond a JSON file. Tradeoff: cold starts add latency on first request; not suitable if you need persistent WebSocket connections or sub-second scheduling.\n\nFor this prototype, the stack is deliberately simple. The system has no external database, no message queue, no cache layer. Everything runs in a single container. This is appropriate for demonstrating the architecture; production would add complexity only where justified.",
+    "category": "architecture",
+    "order": 10,
+    "created_at": "2026-03-17T00:00:00Z",
+    "updated_at": "2026-03-17T00:00:00Z"
+  }
+]
