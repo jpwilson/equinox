@@ -13,6 +13,10 @@
     <button class="btn btn-primary" onclick="fetch('/api/sync',{method:'POST'}).then(()=>location.reload())">Sync</button>
 </div>
 
+<div style="margin-bottom:1rem;">
+    <input type="text" id="marketSearch" placeholder="Search markets by question..." style="width:100%; padding:0.6rem; background:#152238; border:1px solid #2a3f5f; border-radius:4px; color:#c8d6e5; font-size:0.9rem; font-family:inherit;" oninput="filterMarkets()">
+</div>
+
 {{if .Markets}}
 <div class="card" style="padding:0; overflow-x:auto;">
 <table>
@@ -60,4 +64,17 @@
     </div>
 </div>
 {{end}}
+
+<script>
+function filterMarkets() {
+    var query = document.getElementById('marketSearch').value.toLowerCase();
+    var rows = document.querySelectorAll('table tbody tr');
+    rows.forEach(function(row) {
+        var questionCell = row.querySelectorAll('td')[1];
+        if (!questionCell) return;
+        var text = questionCell.textContent.toLowerCase();
+        row.style.display = text.indexOf(query) !== -1 ? '' : 'none';
+    });
+}
+</script>
 {{end}}

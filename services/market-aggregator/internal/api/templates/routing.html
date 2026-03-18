@@ -95,9 +95,25 @@ async function routeOrder(e) {
             });
         }
 
+        html += '<div style="margin-top:1rem;"><button class="btn btn-outline" onclick="exportRouteJSON()">Export JSON</button></div>';
+
+        window._lastRouteData = data;
         document.getElementById('routeResult').style.display = 'block';
         document.getElementById('routeContent').innerHTML = html;
     } catch (e) { alert('Error: ' + e.message); }
+}
+
+function exportRouteJSON() {
+    if (!window._lastRouteData) return;
+    var blob = new Blob([JSON.stringify(window._lastRouteData, null, 2)], {type: 'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'routing-decision.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
 </script>
 {{end}}

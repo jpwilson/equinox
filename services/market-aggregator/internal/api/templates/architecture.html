@@ -1,0 +1,161 @@
+{{define "content"}}
+<h1>Architecture</h1>
+<div class="gold-line"></div>
+<p class="subtitle">System architecture for Project Equinox, showing data flow from venue adapters through normalization, matching, and routing.</p>
+
+<div class="card" style="padding:2rem; overflow-x:auto;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" style="width:100%; max-width:1100px; display:block; margin:0 auto;">
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="115%" height="115%">
+      <feDropShadow dx="2" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+    <marker id="arrowGold" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#d4941a"/>
+    </marker>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e2d47"/>
+      <stop offset="100%" stop-color="#162236"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1100" height="520" rx="12" fill="url(#bgGrad)"/>
+  <rect x="1" y="1" width="1098" height="518" rx="12" fill="none" stroke="#d4941a" stroke-width="1.5" opacity="0.4"/>
+
+  <!-- Title -->
+  <text x="550" y="38" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="18" font-weight="bold">Project Equinox Data Flow</text>
+
+  <!-- ===== LAYER 1: Venue Adapters ===== -->
+  <text x="110" y="72" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13" font-weight="bold" opacity="0.7">VENUE ADAPTERS</text>
+
+  <!-- Polymarket -->
+  <rect x="30" y="90" width="160" height="56" rx="8" fill="#1e2d47" stroke="#d4941a" stroke-width="2" filter="url(#shadow)"/>
+  <text x="110" y="115" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Polymarket</text>
+  <text x="110" y="133" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="10">REST / WebSocket</text>
+
+  <!-- Kalshi -->
+  <rect x="30" y="162" width="160" height="56" rx="8" fill="#1e2d47" stroke="#d4941a" stroke-width="2" filter="url(#shadow)"/>
+  <text x="110" y="187" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Kalshi</text>
+  <text x="110" y="205" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="10">REST API</text>
+
+  <!-- Manifold Markets -->
+  <rect x="30" y="234" width="160" height="56" rx="8" fill="#1e2d47" stroke="#d4941a" stroke-width="2" filter="url(#shadow)"/>
+  <text x="110" y="259" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Manifold Markets</text>
+  <text x="110" y="277" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="10">REST API</text>
+
+  <!-- ===== Arrows: Adapters -> Canonical ===== -->
+  <line x1="190" y1="118" x2="310" y2="190" stroke="#d4941a" stroke-width="2" marker-end="url(#arrowGold)"/>
+  <line x1="190" y1="190" x2="310" y2="190" stroke="#d4941a" stroke-width="2" marker-end="url(#arrowGold)"/>
+  <line x1="190" y1="262" x2="310" y2="190" stroke="#d4941a" stroke-width="2" marker-end="url(#arrowGold)"/>
+
+  <!-- ===== LAYER 2: Canonical Model ===== -->
+  <text x="400" y="72" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13" font-weight="bold" opacity="0.7">CANONICAL MODEL</text>
+
+  <rect x="310" y="110" width="180" height="160" rx="10" fill="#1e2d47" stroke="#c0392b" stroke-width="2.5" filter="url(#shadow)"/>
+  <text x="400" y="155" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Normalizer</text>
+  <line x1="340" y1="168" x2="460" y2="168" stroke="#c0392b" stroke-width="1" opacity="0.5"/>
+  <text x="400" y="190" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="11">Venue-Agnostic</text>
+  <text x="400" y="207" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="11">Market Format</text>
+  <line x1="340" y1="220" x2="460" y2="220" stroke="#c0392b" stroke-width="1" opacity="0.5"/>
+  <text x="400" y="240" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="10" opacity="0.7">Title, Outcomes,</text>
+  <text x="400" y="255" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="10" opacity="0.7">Prices, Volume</text>
+
+  <!-- ===== Arrow: Canonical -> Matcher ===== -->
+  <line x1="490" y1="190" x2="580" y2="190" stroke="#d4941a" stroke-width="2" marker-end="url(#arrowGold)"/>
+
+  <!-- ===== LAYER 3: Matcher ===== -->
+  <text x="670" y="72" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13" font-weight="bold" opacity="0.7">MATCHER</text>
+
+  <rect x="580" y="110" width="180" height="160" rx="10" fill="#1e2d47" stroke="#c0392b" stroke-width="2.5" filter="url(#shadow)"/>
+  <text x="670" y="155" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Cross-Venue</text>
+  <text x="670" y="173" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Matcher</text>
+  <line x1="610" y1="185" x2="730" y2="185" stroke="#c0392b" stroke-width="1" opacity="0.5"/>
+  <text x="670" y="207" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="11">Fuzzy Title Match</text>
+  <text x="670" y="224" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="11">Outcome Alignment</text>
+  <text x="670" y="241" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="11">Confidence Scoring</text>
+  <text x="670" y="258" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="10" opacity="0.7">Detects equivalent events</text>
+
+  <!-- ===== Arrow: Matcher -> Router ===== -->
+  <line x1="760" y1="190" x2="850" y2="190" stroke="#d4941a" stroke-width="2" marker-end="url(#arrowGold)"/>
+
+  <!-- ===== LAYER 4: Router ===== -->
+  <text x="940" y="72" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13" font-weight="bold" opacity="0.7">ROUTER</text>
+
+  <rect x="850" y="110" width="180" height="160" rx="10" fill="#1e2d47" stroke="#c0392b" stroke-width="2.5" filter="url(#shadow)"/>
+  <text x="940" y="155" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Routing</text>
+  <text x="940" y="173" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">Simulator</text>
+  <line x1="880" y1="185" x2="1000" y2="185" stroke="#c0392b" stroke-width="1" opacity="0.5"/>
+  <text x="940" y="207" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="11">Best Price Selection</text>
+  <text x="940" y="224" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="11">Fee Analysis</text>
+  <text x="940" y="241" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="11">Venue Comparison</text>
+  <text x="940" y="258" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="10" opacity="0.7">Simulates order routing</text>
+
+  <!-- ===== API / Dashboard Layer ===== -->
+  <line x1="50" y1="330" x2="1050" y2="330" stroke="#d4941a" stroke-width="1" stroke-dasharray="6,4" opacity="0.5"/>
+
+  <text x="550" y="360" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13" font-weight="bold" opacity="0.7">API &amp; DASHBOARD LAYER</text>
+
+  <rect x="80" y="375" width="200" height="50" rx="8" fill="#1e2d47" stroke="#d4941a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="180" y="405" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13">REST API (JSON)</text>
+
+  <rect x="330" y="375" width="200" height="50" rx="8" fill="#1e2d47" stroke="#d4941a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="430" y="405" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13">Web Dashboard</text>
+
+  <rect x="580" y="375" width="200" height="50" rx="8" fill="#1e2d47" stroke="#d4941a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="680" y="405" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13">Health &amp; Metrics</text>
+
+  <rect x="830" y="375" width="200" height="50" rx="8" fill="#1e2d47" stroke="#d4941a" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="930" y="405" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13">FAQ / Docs</text>
+
+  <!-- Vertical connectors from main pipeline down to API layer -->
+  <line x1="180" y1="270" x2="180" y2="375" stroke="#d4941a" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+  <line x1="430" y1="270" x2="430" y2="375" stroke="#d4941a" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+  <line x1="680" y1="270" x2="680" y2="375" stroke="#d4941a" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+  <line x1="930" y1="270" x2="930" y2="375" stroke="#d4941a" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+
+  <!-- Footer -->
+  <text x="550" y="460" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="11" opacity="0.4">Project Equinox | Peak6 | Prediction Market Aggregation Platform</text>
+
+  <!-- Tech stack badges -->
+  <rect x="380" y="475" width="60" height="22" rx="4" fill="#d4941a" opacity="0.2"/>
+  <text x="410" y="490" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="10">Go</text>
+  <rect x="450" y="475" width="80" height="22" rx="4" fill="#d4941a" opacity="0.2"/>
+  <text x="490" y="490" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="10">SQLite</text>
+  <rect x="540" y="475" width="80" height="22" rx="4" fill="#d4941a" opacity="0.2"/>
+  <text x="580" y="490" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="10">HTML/SVG</text>
+  <rect x="630" y="475" width="100" height="22" rx="4" fill="#d4941a" opacity="0.2"/>
+  <text x="680" y="490" text-anchor="middle" fill="#d4941a" font-family="Arial, sans-serif" font-size="10">REST APIs</text>
+</svg>
+</div>
+
+<div style="margin-top:2rem;">
+    <h2 style="color:#d4941a; font-size:1.3rem;">Layer Descriptions</h2>
+    <div class="gold-line"></div>
+
+    <div class="card" style="margin-bottom:1rem;">
+        <h3 style="color:#d4941a; margin-bottom:0.5rem;">1. Venue Adapters</h3>
+        <p>Each prediction market venue (Polymarket, Kalshi, Manifold Markets) has a dedicated adapter that handles authentication, rate limiting, and data fetching via the venue's native API. Adapters run independently and translate raw venue data into the system's internal format.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+        <h3 style="color:#d4941a; margin-bottom:0.5rem;">2. Canonical Model</h3>
+        <p>The normalizer converts venue-specific market representations into a single, venue-agnostic data model. This includes standardizing titles, outcome labels, price formats, volume figures, and resolution criteria so that downstream components never need to know which venue the data came from.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+        <h3 style="color:#d4941a; margin-bottom:0.5rem;">3. Matcher</h3>
+        <p>The cross-venue matcher detects when two or more venues are offering markets on the same real-world event. It uses fuzzy title comparison, outcome alignment, and confidence scoring to produce match groups. Each match group links equivalent markets and enables direct price comparison.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+        <h3 style="color:#d4941a; margin-bottom:0.5rem;">4. Router</h3>
+        <p>The routing simulator evaluates matched market groups to determine optimal execution venue for a hypothetical order. It factors in price, fees, liquidity, and spread to produce a recommendation. This layer is simulation-only; it does not execute real trades.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+        <h3 style="color:#d4941a; margin-bottom:0.5rem;">API and Dashboard Layer</h3>
+        <p>All data is exposed through a RESTful JSON API and a server-rendered web dashboard. The dashboard provides interactive views of markets, matches, and routing simulations. Health endpoints and metrics are available for monitoring. The FAQ and documentation section captures design rationale.</p>
+    </div>
+</div>
+{{end}}
+{{template "layout" .}}

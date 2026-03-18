@@ -1,0 +1,119 @@
+{{define "content"}}
+<h1>Try Match</h1>
+<div class="gold-line"></div>
+<p class="subtitle">Enter two market questions to see how the matcher scores their similarity.</p>
+
+<div class="card" style="margin-bottom:2rem;">
+    <h3>Compare Two Questions</h3>
+    <form id="tryMatchForm" onsubmit="tryMatch(event)" style="margin-top:1rem;">
+        <div class="form-group">
+            <label>Question A</label>
+            <input type="text" id="questionA" placeholder="e.g. Will Bitcoin reach $100k by end of 2025?" required>
+        </div>
+        <div class="form-group">
+            <label>Question B</label>
+            <input type="text" id="questionB" placeholder="e.g. Bitcoin to hit $100,000 before 2026?" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="tryMatchBtn">Compare</button>
+    </form>
+</div>
+
+<div id="matchResult" style="display:none;">
+    <h2>Similarity Breakdown</h2>
+    <div id="matchContent"></div>
+</div>
+
+<script>
+async function tryMatch(e) {
+    e.preventDefault();
+    var questionA = document.getElementById('questionA').value;
+    var questionB = document.getElementById('questionB').value;
+    var btn = document.getElementById('tryMatchBtn');
+    btn.disabled = true;
+    btn.textContent = 'Comparing...';
+
+    try {
+        var resp = await fetch('/api/try-match', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({question_a: questionA, question_b: questionB})
+        });
+
+        if (!resp.ok) {
+            var errText = await resp.text();
+            document.getElementById('matchResult').style.display = 'block';
+            document.getElementById('matchContent').innerHTML =
+                '<div class="card"><p style="color:#e74c3c;">' + errText + '</p></div>';
+            return;
+        }
+
+        var data = await resp.json();
+
+        var overallPct = (data.overall * 100).toFixed(1);
+        var textPct = (data.text_score * 100).toFixed(1);
+        var catPct = (data.category_score * 100).toFixed(1);
+        var timePct = (data.time_score * 100).toFixed(1);
+
+        var overallClass = data.overall > 0.6 ? 'prob-high' : (data.overall > 0.35 ? 'prob-mid' : 'prob-low');
+
+        var html = '<div class="stats">' +
+            '<div class="stat"><div class="label">Overall Score</div><div class="value ' + overallClass + '">' + overallPct + '%</div></div>' +
+            '<div class="stat"><div class="label">Text Similarity (60% weight)</div><div class="value">' + textPct + '%</div></div>' +
+            '<div class="stat"><div class="label">Category Score (15% weight)</div><div class="value">' + catPct + '%</div></div>' +
+            '<div class="stat"><div class="label">Time Score (25% weight)</div><div class="value">' + timePct + '%</div></div>' +
+            '</div>';
+
+        html += '<div class="card">' +
+            '<h3>Token Analysis</h3>' +
+            '<div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:0.75rem;">' +
+            '<div><div style="font-size:0.7rem; color:#6b7d8f; text-transform:uppercase; letter-spacing:0.5px; font-weight:600; margin-bottom:0.5rem;">Tokens from Question A</div>' +
+            renderTokens(data.tokens_a, data.shared_tokens) + '</div>' +
+            '<div><div style="font-size:0.7rem; color:#6b7d8f; text-transform:uppercase; letter-spacing:0.5px; font-weight:600; margin-bottom:0.5rem;">Tokens from Question B</div>' +
+            renderTokens(data.tokens_b, data.shared_tokens) + '</div>' +
+            '</div>';
+
+        if (data.shared_tokens && data.shared_tokens.length > 0) {
+            html += '<div style="margin-top:1rem; padding-top:1rem; border-top:1px solid #2a3f5f;">' +
+                '<div style="font-size:0.7rem; color:#6b7d8f; text-transform:uppercase; letter-spacing:0.5px; font-weight:600; margin-bottom:0.5rem;">Shared Tokens (' + data.shared_tokens.length + ')</div>' +
+                '<div style="display:flex; flex-wrap:wrap; gap:0.35rem;">';
+            data.shared_tokens.forEach(function(t) {
+                html += '<span style="background:#3d2a00; color:#d4941a; padding:0.2rem 0.5rem; border-radius:3px; font-size:0.8rem; font-weight:600;">' + escapeHtml(t) + '</span>';
+            });
+            html += '</div></div>';
+        }
+
+        html += '</div>';
+
+        document.getElementById('matchResult').style.display = 'block';
+        document.getElementById('matchContent').innerHTML = html;
+    } catch (err) {
+        alert('Error: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Compare';
+    }
+}
+
+function renderTokens(tokens, shared) {
+    if (!tokens || tokens.length === 0) return '<span style="color:#6b7d8f;">No tokens</span>';
+    var sharedSet = {};
+    if (shared) shared.forEach(function(s) { sharedSet[s] = true; });
+    var html = '<div style="display:flex; flex-wrap:wrap; gap:0.35rem;">';
+    tokens.forEach(function(t) {
+        if (sharedSet[t]) {
+            html += '<span style="background:#3d2a00; color:#d4941a; padding:0.2rem 0.5rem; border-radius:3px; font-size:0.8rem; font-weight:600;">' + escapeHtml(t) + '</span>';
+        } else {
+            html += '<span style="background:#152238; color:#6b7d8f; padding:0.2rem 0.5rem; border-radius:3px; font-size:0.8rem;">' + escapeHtml(t) + '</span>';
+        }
+    });
+    html += '</div>';
+    return html;
+}
+
+function escapeHtml(s) {
+    var div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+}
+</script>
+{{end}}

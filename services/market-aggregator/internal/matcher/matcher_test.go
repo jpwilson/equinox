@@ -35,11 +35,11 @@ func TestTextSimilarity(t *testing.T) {
 			maxSim: 0.15,
 		},
 		{
-			name:   "same topic different framing (known limitation)",
+			name:   "same topic different framing (synonym expansion)",
 			a:      "Bitcoin price above $100,000 by end of 2024?",
 			b:      "Will BTC exceed 100000 USD before 2025?",
-			minSim: 0.0, // "Bitcoin" vs "BTC": token-based matching can't resolve abbreviations
-			maxSim: 0.3, // This is a documented limitation of rule-based matching
+			minSim: 0.15, // Synonym expansion maps BTC <-> Bitcoin, improving overlap
+			maxSim: 0.6,
 		},
 		{
 			name:   "same topic same terminology",
@@ -91,6 +91,60 @@ func TestTokenize(t *testing.T) {
 	}
 	if found["will"] {
 		t.Error("'will' should be filtered as stop word")
+	}
+}
+
+func TestSynonymExpansion(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		expected []string // tokens that should appear after expansion
+	}{
+		{
+			name:     "BTC expands to bitcoin",
+			input:    "BTC price rising",
+			expected: []string{"btc", "bitcoin", "price", "rising"},
+		},
+		{
+			name:     "bitcoin expands to btc",
+			input:    "Bitcoin price rising",
+			expected: []string{"bitcoin", "btc", "price", "rising"},
+		},
+		{
+			name:     "ETH expands to ethereum",
+			input:    "ETH staking rewards",
+			expected: []string{"eth", "ethereum", "staking", "rewards"},
+		},
+		{
+			name:     "GDP expands to gross domestic product",
+			input:    "GDP growth forecast",
+			expected: []string{"gdp", "gross", "domestic", "product", "growth", "forecast"},
+		},
+		{
+			name:     "Fed expands to federal reserve",
+			input:    "Fed raises rates",
+			expected: []string{"fed", "federal", "reserve", "raises", "rates"},
+		},
+		{
+			name:     "no synonyms present",
+			input:    "weather forecast tomorrow",
+			expected: []string{"weather", "forecast", "tomorrow"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tokens := tokenize(tt.input)
+			tokenSet := make(map[string]bool)
+			for _, tok := range tokens {
+				tokenSet[tok] = true
+			}
+			for _, exp := range tt.expected {
+				if !tokenSet[exp] {
+					t.Errorf("expected token %q in result, got tokens: %v", exp, tokens)
+				}
+			}
+		})
 	}
 }
 

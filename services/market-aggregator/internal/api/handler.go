@@ -91,7 +91,7 @@ var funcMap = template.FuncMap{
 func NewServer(venues []venue.Venue, m *matcher.Matcher, r *router.Router, fs *faq.Store) (*Server, error) {
 	// Parse each page template separately with the layout to avoid
 	// {{define "content"}} collisions across pages.
-	pageNames := []string{"dashboard.html", "markets.html", "matches.html", "routing.html", "faq.html"}
+	pageNames := []string{"dashboard.html", "markets.html", "matches.html", "routing.html", "faq.html", "trymatch.html", "architecture.html"}
 	pages := make(map[string]*template.Template)
 
 	for _, page := range pageNames {
@@ -119,12 +119,15 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /matches", s.handleMatchesPage)
 	mux.HandleFunc("GET /routing", s.handleRoutingPage)
 	mux.HandleFunc("GET /faq", s.handleFAQPage)
+	mux.HandleFunc("GET /try-match", s.handleTryMatchPage)
+	mux.HandleFunc("GET /architecture", s.handleArchitecturePage)
 
 	// API endpoints
 	mux.HandleFunc("POST /api/sync", s.handleSync)
 	mux.HandleFunc("GET /api/markets", s.handleAPIMarkets)
 	mux.HandleFunc("GET /api/matches", s.handleAPIMatches)
 	mux.HandleFunc("POST /api/route", s.handleAPIRoute)
+	mux.HandleFunc("POST /api/try-match", s.handleAPITryMatch)
 
 	// FAQ CRUD API
 	mux.HandleFunc("GET /api/faq", s.handleAPIFAQList)
@@ -396,6 +399,38 @@ func (s *Server) handleAPIFAQDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleArchitecturePage(w http.ResponseWriter, r *http.Request) {
+	s.render(w, "architecture.html", map[string]interface{}{
+		"Title": "Architecture",
+	})
+}
+
+func (s *Server) handleTryMatchPage(w http.ResponseWriter, r *http.Request) {
+	s.render(w, "trymatch.html", map[string]interface{}{
+		"Title": "Try Match",
+	})
+}
+
+func (s *Server) handleAPITryMatch(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		QuestionA string `json:"question_a"`
+		QuestionB string `json:"question_b"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+	if req.QuestionA == "" || req.QuestionB == "" {
+		http.Error(w, "both question_a and question_b are required", http.StatusBadRequest)
+		return
+	}
+
+	detail := matcher.CompareTwoQuestions(req.QuestionA, req.QuestionB)
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(detail)
 }
 
 func (s *Server) render(w http.ResponseWriter, name string, data interface{}) {

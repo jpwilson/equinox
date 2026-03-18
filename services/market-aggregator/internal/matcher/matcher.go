@@ -259,6 +259,54 @@ func tokenize(s string) []string {
 		}
 	}
 
+	// Synonym expansion: bidirectional mapping so both forms match each other.
+	// Each entry maps a token to the tokens of its expanded form.
+	synonymPairs := [][2]string{
+		{"btc", "bitcoin"},
+		{"trump", "donald"},
+		{"eth", "ethereum"},
+		{"ai", "artificial intelligence"},
+		{"gdp", "gross domestic product"},
+		{"fed", "federal reserve"},
+		{"fifa", "world cup"},
+		{"gop", "republican"},
+		{"dem", "democrat"},
+		{"uk", "united kingdom"},
+		{"us", "united states"},
+	}
+
+	// Build bidirectional synonym map: short -> expanded tokens, and each
+	// expanded token -> short form tokens.
+	synonymMap := make(map[string][]string)
+	for _, pair := range synonymPairs {
+		short := pair[0]
+		expandedTokens := strings.Fields(pair[1])
+		// short -> expanded tokens
+		synonymMap[short] = append(synonymMap[short], expandedTokens...)
+		// each expanded token -> short
+		for _, et := range expandedTokens {
+			synonymMap[et] = append(synonymMap[et], short)
+		}
+	}
+
+	// Expand synonyms for existing tokens
+	var expanded []string
+	seen := make(map[string]bool)
+	for _, t := range tokens {
+		seen[t] = true
+	}
+	for _, t := range tokens {
+		if syns, ok := synonymMap[t]; ok {
+			for _, s := range syns {
+				if !seen[s] {
+					expanded = append(expanded, s)
+					seen[s] = true
+				}
+			}
+		}
+	}
+	tokens = append(tokens, expanded...)
+
 	return tokens
 }
 
