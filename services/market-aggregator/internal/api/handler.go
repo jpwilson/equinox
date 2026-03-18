@@ -24,11 +24,11 @@ var templateFS embed.FS
 
 // Server is the main HTTP server for Equinox.
 type Server struct {
-	venues    []venue.Venue
-	matcher   *matcher.Matcher
-	router    *router.Router
-	faqStore  *faq.Store
-	templates *template.Template
+	venues  []venue.Venue
+	matcher *matcher.Matcher
+	router  *router.Router
+	faqStore *faq.Store
+	pages   map[string]*template.Template
 
 	// Cached data
 	mu       sync.RWMutex
@@ -37,48 +37,77 @@ type Server struct {
 	lastSync time.Time
 }
 
+var funcMap = template.FuncMap{
+	"pct": func(f float64) string {
+		return fmt.Sprintf("%.1f%%", f*100)
+	},
+	"price": func(f float64) string {
+		return fmt.Sprintf("%.2f", f)
+	},
+	"dollars": func(f float64) string {
+		if f >= 1000000 {
+			return fmt.Sprintf("$%.1fM", f/1000000)
+		}
+		if f >= 1000 {
+			return fmt.Sprintf("$%.0fK", f/1000)
+		}
+		return fmt.Sprintf("$%.0f", f)
+	},
+	"timeformat": func(t time.Time) string {
+		if t.IsZero() {
+			return "N/A"
+		}
+		return t.Format("Jan 2, 2006")
+	},
+	"json": func(v interface{}) template.JS {
+		b, _ := json.MarshalIndent(v, "", "  ")
+		return template.JS(b)
+	},
+	"lower": strings.ToLower,
+	"nl2br": func(s string) template.HTML {
+		escaped := template.HTMLEscapeString(s)
+		escaped = strings.ReplaceAll(escaped, "\n\n", "</p><p>")
+		escaped = strings.ReplaceAll(escaped, "\n", "<br>")
+		// Convert **bold** to <strong>
+		for {
+			start := strings.Index(escaped, "**")
+			if start == -1 {
+				break
+			}
+			end := strings.Index(escaped[start+2:], "**")
+			if end == -1 {
+				break
+			}
+			before := escaped[:start]
+			bold := escaped[start+2 : start+2+end]
+			after := escaped[start+2+end+2:]
+			escaped = before + "<strong>" + bold + "</strong>" + after
+		}
+		return template.HTML("<p>" + escaped + "</p>")
+	},
+}
+
 // NewServer creates a new API server.
 func NewServer(venues []venue.Venue, m *matcher.Matcher, r *router.Router, fs *faq.Store) (*Server, error) {
-	funcMap := template.FuncMap{
-		"pct": func(f float64) string {
-			return fmt.Sprintf("%.1f%%", f*100)
-		},
-		"price": func(f float64) string {
-			return fmt.Sprintf("%.2f", f)
-		},
-		"dollars": func(f float64) string {
-			if f >= 1000000 {
-				return fmt.Sprintf("$%.1fM", f/1000000)
-			}
-			if f >= 1000 {
-				return fmt.Sprintf("$%.0fK", f/1000)
-			}
-			return fmt.Sprintf("$%.0f", f)
-		},
-		"timeformat": func(t time.Time) string {
-			if t.IsZero() {
-				return "N/A"
-			}
-			return t.Format("Jan 2, 2006")
-		},
-		"json": func(v interface{}) template.JS {
-			b, _ := json.MarshalIndent(v, "", "  ")
-			return template.JS(b)
-		},
-		"lower": strings.ToLower,
-	}
+	// Parse each page template separately with the layout to avoid
+	// {{define "content"}} collisions across pages.
+	pageNames := []string{"dashboard.html", "markets.html", "matches.html", "routing.html", "faq.html"}
+	pages := make(map[string]*template.Template)
 
-	tmpl, err := template.New("").Funcs(funcMap).ParseFS(templateFS, "templates/*.html")
-	if err != nil {
-		return nil, fmt.Errorf("parsing templates: %w", err)
+	for _, page := range pageNames {
+		t, err := template.New("").Funcs(funcMap).ParseFS(templateFS, "templates/layout.html", "templates/"+page)
+		if err != nil {
+			return nil, fmt.Errorf("parsing template %s: %w", page, err)
+		}
+		pages[page] = t
 	}
 
 	return &Server{
-		venues:    venues,
-		matcher:   m,
-		router:    r,
-		faqStore:  fs,
-		templates: tmpl,
+		venues:  venues,
+		matcher: m,
+		router:  r,
+		faqStore: fs,
+		pages:   pages,
 	}, nil
 }
 
@@ -164,7 +193,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 
 	s.mu.RLock()
 	data := map[string]interface{}{
-		"Title":       "Dashboard",
+		"Title":        "Dashboard",
 		"TotalMarkets": len(s.markets),
 		"TotalMatches": len(s.matches),
 		"LastSync":     s.lastSync,
@@ -275,7 +304,6 @@ func (s *Server) handleAPIRoute(w http.ResponseWriter, r *http.Request) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	// Find the best matching group for this question
 	var bestMatch model.MatchResult
 	bestScore := 0.0
 	for _, match := range s.matches {
@@ -371,8 +399,14 @@ func (s *Server) handleAPIFAQDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) render(w http.ResponseWriter, name string, data interface{}) {
+	t, ok := s.pages[name]
+	if !ok {
+		log.Printf("ERROR: template %s not found", name)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := s.templates.ExecuteTemplate(w, name, data); err != nil {
+	if err := t.ExecuteTemplate(w, "layout", data); err != nil {
 		log.Printf("ERROR: rendering template %s: %v", name, err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 	}

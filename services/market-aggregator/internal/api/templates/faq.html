@@ -1,26 +1,28 @@
-{{template "layout" .}}
 {{define "content"}}
-<h1>FAQ — Design Rationale & Thinking</h1>
-<p style="color:#6a6a80; margin-bottom:1.5rem;">Questions (and answers) that explore the architectural thinking, tradeoffs, and assumptions behind Project Equinox.</p>
+<h1>Design Rationale & Thinking</h1>
+<div class="gold-line"></div>
+<p class="subtitle">Questions that explore the architectural decisions, tradeoffs, and assumptions behind Project Equinox.</p>
 
 <div style="margin-bottom:1.5rem;">
     <button class="btn btn-primary" onclick="openModal('add')">Add Question</button>
 </div>
 
 {{if .Entries}}
+<div class="card" style="padding:0;">
 {{range .Entries}}
-<div class="card faq-entry" id="faq-{{.ID}}">
-    <div class="faq-q">{{.Question}}</div>
-    <div class="faq-a">{{.Answer}}</div>
+<div class="faq-entry" id="faq-{{.ID}}">
+    <div class="faq-q"><span class="faq-q-num">Q{{.Order}}.</span> {{.Question}}</div>
+    <div class="faq-a">{{nl2br .Answer}}</div>
     <div class="faq-meta">
-        Category: {{.Category}} | Added: {{timeformat .CreatedAt}} | Updated: {{timeformat .UpdatedAt}}
+        {{.Category}} | Updated: {{timeformat .UpdatedAt}}
     </div>
     <div class="faq-actions">
-        <button class="btn btn-sm btn-primary" onclick='openModal("edit", {{json .}})'>Edit</button>
+        <button class="btn btn-sm btn-outline" onclick='openModal("edit", {{json .}})'>Edit</button>
         <button class="btn btn-sm btn-danger" onclick='deleteFAQ("{{.ID}}")'>Delete</button>
     </div>
 </div>
 {{end}}
+</div>
 {{else}}
 <div class="card">
     <div class="empty-state">
@@ -29,7 +31,6 @@
 </div>
 {{end}}
 
-<!-- Modal for Add/Edit -->
 <div class="modal-overlay" id="faqModal">
     <div class="modal">
         <h2 id="modalTitle">Add FAQ Entry</h2>
@@ -55,7 +56,7 @@
             </div>
             <div style="display:flex; gap:0.5rem; margin-top:1rem;">
                 <button type="submit" class="btn btn-primary">Save</button>
-                <button type="button" class="btn" style="border:1px solid #2a2a3a;" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
             </div>
         </form>
     </div>
@@ -87,33 +88,26 @@ async function saveFAQ(e) {
         category: document.getElementById('faqCategory').value
     };
 
-    const url = editMode ? `/api/faq/${id}` : '/api/faq';
+    const url = editMode ? '/api/faq/' + id : '/api/faq';
     const method = editMode ? 'PUT' : 'POST';
 
     const resp = await fetch(url, {
-        method,
+        method: method,
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(body)
     });
 
-    if (resp.ok) {
-        location.reload();
-    } else {
-        alert('Failed to save: ' + await resp.text());
-    }
+    if (resp.ok) { location.reload(); }
+    else { alert('Failed to save: ' + await resp.text()); }
 }
 
 async function deleteFAQ(id) {
     if (!confirm('Delete this FAQ entry?')) return;
-    const resp = await fetch(`/api/faq/${id}`, { method: 'DELETE' });
-    if (resp.ok) {
-        document.getElementById(`faq-${id}`).remove();
-    } else {
-        alert('Failed to delete');
-    }
+    const resp = await fetch('/api/faq/' + id, { method: 'DELETE' });
+    if (resp.ok) { document.getElementById('faq-' + id).remove(); }
+    else { alert('Failed to delete'); }
 }
 
-// Close modal on overlay click
 document.getElementById('faqModal').addEventListener('click', function(e) {
     if (e.target === this) closeModal();
 });

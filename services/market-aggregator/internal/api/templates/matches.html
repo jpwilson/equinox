@@ -1,37 +1,37 @@
-{{template "layout" .}}
 {{define "content"}}
 <h1>Matched Markets</h1>
-<p style="color:#6a6a80; margin-bottom:1.5rem;">Markets from different venues that appear to reference the same real-world event.</p>
+<div class="gold-line"></div>
+<p class="subtitle">Markets from different venues that appear to reference the same real-world event.</p>
 
 {{if .Matches}}
 {{range .Matches}}
 <div class="match-group">
     <div class="match-header">
         <div>
-            <strong>{{.EventTitle}}</strong>
-            <span class="badge badge-confidence" style="margin-left:0.5rem;">{{pct .Confidence}} confidence</span>
+            <strong style="color:#ffffff;">{{.EventTitle}}</strong>
+            <span class="badge badge-confidence" style="margin-left:0.75rem;">{{pct .Confidence}} confidence</span>
         </div>
-        <div style="font-size:0.8rem; color:#6a6a80;">{{.Method}}</div>
+        <div style="font-size:0.75rem; color:#6b7d8f;">{{.Method}}</div>
     </div>
     <div class="match-body">
-        <p style="font-size:0.85rem; color:#8888a0; margin-bottom:1rem;">{{.Explanation}}</p>
+        <p style="font-size:0.85rem; color:#6b7d8f; margin-bottom:1rem;">{{.Explanation}}</p>
         <div class="price-compare">
             {{range .Markets}}
             <div class="venue-card">
                 <h4><span class="badge badge-{{lower .VenueSlug}}">{{.VenueSlug}}</span></h4>
-                <p style="font-size:0.85rem; color:#8888a0; margin:0.5rem 0;">{{.Question}}</p>
+                <p style="font-size:0.85rem; color:#6b7d8f; margin:0.5rem 0;">{{.Question}}</p>
                 {{range .Outcomes}}
                 <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-top:0.25rem;">
                     <span>{{.Name}}</span>
                     <span>
                         <span class="prob {{if gt .Probability 0.7}}prob-high{{else if gt .Probability 0.4}}prob-mid{{else}}prob-low{{end}}">{{pct .Probability}}</span>
                         {{if and (gt .BestBid 0) (gt .BestAsk 0)}}
-                        <span style="color:#4a4a60; font-size:0.8rem;">({{price .BestBid}}/{{price .BestAsk}})</span>
+                        <span style="color:#4a5f73; font-size:0.8rem;">({{price .BestBid}}/{{price .BestAsk}})</span>
                         {{end}}
                     </span>
                 </div>
                 {{end}}
-                <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#4a4a60; margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid #2a2a3a;">
+                <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#4a5f73; margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid #2a3f5f;">
                     <span>Vol: {{dollars .Volume}}</span>
                     <span>Liq: {{dollars .Liquidity}}</span>
                 </div>

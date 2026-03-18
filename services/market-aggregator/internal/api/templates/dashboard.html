@@ -1,6 +1,6 @@
-{{template "layout" .}}
 {{define "content"}}
 <h1>Dashboard</h1>
+<div class="gold-line"></div>
 
 <div class="sync-bar">
     <div class="info">
@@ -29,7 +29,7 @@
 </div>
 
 {{if gt .TotalMatches 0}}
-<h2>Recent Matches</h2>
+<h2>Detected Matches</h2>
 {{range .Matches}}
 <div class="card">
     <h3>{{.EventTitle}}</h3>
@@ -37,7 +37,7 @@
         {{range .Markets}}
         <div class="venue-card">
             <h4><span class="badge badge-{{lower .VenueSlug}}">{{.VenueSlug}}</span></h4>
-            <p style="font-size:0.85rem; color:#8888a0; margin: 0.5rem 0;">{{.Question}}</p>
+            <p style="font-size:0.85rem; color:#6b7d8f; margin: 0.5rem 0;">{{.Question}}</p>
             {{range .Outcomes}}
             <div style="display:flex; justify-content:space-between; margin-top:0.25rem;">
                 <span>{{.Name}}</span>
@@ -47,7 +47,7 @@
         </div>
         {{end}}
     </div>
-    <div class="faq-meta" style="margin-top:0.75rem;">
+    <div style="font-size:0.75rem; color:#4a5f73; margin-top:0.75rem;">
         Confidence: <span class="badge badge-confidence">{{pct .Confidence}}</span> — {{.Method}}
     </div>
 </div>
@@ -68,18 +68,10 @@ async function syncMarkets() {
     btn.disabled = true;
     try {
         const resp = await fetch('/api/sync', { method: 'POST' });
-        if (resp.ok) {
-            location.reload();
-        } else {
-            const err = await resp.text();
-            alert('Sync failed: ' + err);
-        }
-    } catch (e) {
-        alert('Sync error: ' + e.message);
-    } finally {
-        btn.textContent = 'Sync Markets';
-        btn.disabled = false;
-    }
+        if (resp.ok) { location.reload(); }
+        else { alert('Sync failed: ' + await resp.text()); }
+    } catch (e) { alert('Sync error: ' + e.message); }
+    finally { btn.textContent = 'Sync Markets'; btn.disabled = false; }
 }
 </script>
 {{end}}

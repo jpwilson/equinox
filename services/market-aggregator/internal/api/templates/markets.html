@@ -1,19 +1,20 @@
-{{template "layout" .}}
 {{define "content"}}
 <h1>Markets</h1>
+<div class="gold-line"></div>
 
 <div class="sync-bar">
-    <div class="info" style="display:flex; gap:0.5rem;">
-        Filter:
-        <a href="/markets" class="btn btn-sm {{if eq .Filter ""}}btn-primary{{end}}">All</a>
+    <div class="info" style="display:flex; gap:0.5rem; align-items:center;">
+        <span style="margin-right:0.5rem;">Filter:</span>
+        <a href="/markets" class="btn btn-sm {{if eq .Filter ""}}btn-primary{{else}}btn-outline{{end}}">All</a>
         {{range .Venues}}
-        <a href="/markets?venue={{.Slug}}" class="btn btn-sm {{if eq $.Filter .Slug}}btn-primary{{end}}">{{.Name}}</a>
+        <a href="/markets?venue={{.Slug}}" class="btn btn-sm {{if eq $.Filter .Slug}}btn-primary{{else}}btn-outline{{end}}">{{.Name}}</a>
         {{end}}
     </div>
     <button class="btn btn-primary" onclick="fetch('/api/sync',{method:'POST'}).then(()=>location.reload())">Sync</button>
 </div>
 
 {{if .Markets}}
+<div class="card" style="padding:0; overflow-x:auto;">
 <table>
     <thead>
         <tr>
@@ -32,7 +33,7 @@
         <tr>
             <td><span class="badge badge-{{lower .VenueSlug}}">{{.VenueSlug}}</span></td>
             <td><a href="{{.SourceURL}}" target="_blank">{{.Question}}</a></td>
-            <td>{{.Category}}</td>
+            <td style="color:#6b7d8f;">{{.Category}}</td>
             {{range .Outcomes}}
                 {{if eq .Name "Yes"}}
                 <td class="prob {{if gt .Probability 0.7}}prob-high{{else if gt .Probability 0.4}}prob-mid{{else}}prob-low{{end}}">{{pct .Probability}}</td>
@@ -45,11 +46,12 @@
             {{if lt (len .Outcomes) 1}}<td>—</td>{{end}}
             <td>{{dollars .Volume}}</td>
             <td>{{dollars .Liquidity}}</td>
-            <td>{{timeformat .CloseTime}}</td>
+            <td style="color:#6b7d8f;">{{timeformat .CloseTime}}</td>
         </tr>
         {{end}}
     </tbody>
 </table>
+</div>
 {{else}}
 <div class="card">
     <div class="empty-state">
