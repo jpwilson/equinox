@@ -46,7 +46,19 @@
     <div class="empty-state">
         <p>No cross-venue matches found.</p>
         <p style="font-size:0.85rem;">Sync markets first, then the matcher will identify equivalent events across venues.</p>
-        <button class="btn btn-primary" onclick="fetch('/api/sync',{method:'POST'}).then(()=>location.reload())" style="margin-top:1rem;">Sync Markets</button>
+        <button class="btn btn-primary" onclick="syncMarkets(this)" style="margin-top:1rem;">Sync Markets</button>
+        <script>
+        async function syncMarkets(btn) {
+            btn.textContent = 'Syncing...';
+            btn.disabled = true;
+            try {
+                const resp = await fetch('/api/sync', { method: 'POST' });
+                if (resp.ok) { location.reload(); }
+                else { alert('Sync failed: ' + await resp.text()); }
+            } catch (e) { alert('Sync error: ' + e.message); }
+            finally { btn.textContent = 'Sync Markets'; btn.disabled = false; }
+        }
+        </script>
     </div>
 </div>
 {{end}}
