@@ -133,5 +133,32 @@
     "order": 15,
     "created_at": "2026-03-18T00:00:00Z",
     "updated_at": "2026-03-18T00:00:00Z"
+  },
+  {
+    "id": "16",
+    "question": "Why doesn't the system use WebSocket connections for live price updates?",
+    "answer": "The prototype uses REST polling (sync on demand + periodic background sync) rather than WebSocket feeds. This is a deliberate choice for the prototype stage:\n\n**Why REST is right for now:**\n1. **Simplicity**: REST is stateless, debuggable, and doesn't require connection management. WebSocket connections need heartbeats, reconnection logic, and state synchronization.\n2. **Venue API reality**: Not all venues offer WebSocket feeds. Polymarket has a WebSocket API, but Kalshi and Manifold are REST-only for public data. Building a hybrid system (WebSocket for some, polling for others) adds complexity without uniform benefit.\n3. **Cloud Run constraints**: Our deployment target (Cloud Run) supports WebSockets but has a request timeout model that doesn't naturally fit long-lived connections. Serverless + WebSocket is possible but awkward.\n\n**What production would look like:**\nA production system would run a dedicated price ingestion service that maintains WebSocket connections to venues that support them, falls back to polling for those that don't, and publishes normalized price updates to an internal event bus (e.g., Redis Pub/Sub or NATS). The web dashboard would then subscribe to this bus via Server-Sent Events (SSE) or WebSocket for live updates.\n\nThe key insight: the data flow architecture (venue -> normalize -> distribute) stays the same. The transport mechanism changes. This is why the canonical model matters -- it decouples the 'what' from the 'how.'",
+    "category": "architecture",
+    "order": 16,
+    "created_at": "2026-03-23T00:00:00Z",
+    "updated_at": "2026-03-23T00:00:00Z"
+  },
+  {
+    "id": "17",
+    "question": "What would the bridge from simulation to real order execution look like?",
+    "answer": "The routing simulator currently recommends venues but doesn't execute trades. Bridging to real execution is a significant step that involves several layers:\n\n**Authentication layer**: Each venue requires different credentials and auth flows. Polymarket needs a wallet signature (Web3), Kalshi needs API keys with KYC-verified accounts, Manifold needs API tokens. A production system would need a secure credential vault and per-venue auth adapters.\n\n**Order management**: The router's 'buy Yes at 0.55' recommendation needs to become an actual order with specific parameters: limit vs market, time-in-force, max slippage tolerance. Different venues have different order types and constraints.\n\n**Execution verification**: After submitting an order, you need to confirm it filled, check the fill price vs expected price, and handle partial fills or rejections. This requires polling or subscribing to order status updates.\n\n**Risk management**: Pre-trade checks (position limits, exposure caps, concentration limits) and post-trade reconciliation. In a cross-venue system, you need a unified view of positions across all venues.\n\n**Regulatory considerations**: Kalshi is CFTC-regulated. Polymarket operates in a gray area. Manifold has play-money and sweepstakes modes. A system that routes real money across these venues needs to understand the legal constraints.\n\nThe current architecture deliberately stops at 'recommendation' because the prototype's value is in the aggregation and analysis, not in order management. The clean separation between router (recommends) and execution (acts) means adding execution doesn't require changing the recommendation logic.",
+    "category": "architecture",
+    "order": 17,
+    "created_at": "2026-03-23T00:00:00Z",
+    "updated_at": "2026-03-23T00:00:00Z"
+  },
+  {
+    "id": "18",
+    "question": "Why use in-memory storage instead of a database, and when would you switch?",
+    "answer": "The prototype stores markets and matches in memory (lost on restart) and FAQ entries in a JSON file. This is appropriate for a prototype for several reasons:\n\n**Why in-memory is fine now:**\n1. **Zero infrastructure**: No database to provision, migrate, or maintain. The entire system runs in a single container.\n2. **Fast iteration**: Changing the data model means changing a Go struct, not writing a migration.\n3. **Data is ephemeral anyway**: Market prices are stale within minutes. There's no point persisting data that you'll refetch on the next sync.\n4. **Simplicity**: No ORM, no connection pooling, no query optimization. The code is straightforward and easy to understand.\n\n**When you'd switch to a database:**\n1. **Historical analysis**: If you want to track price movements over time (we now keep 50 in-memory snapshots, but persistent storage would allow deeper analysis)\n2. **Audit trail**: If routing decisions need to be persisted for compliance or analysis\n3. **Multi-instance**: If you run more than one instance (horizontal scaling), they need shared state\n4. **User data**: If the system has user accounts, positions, or preferences\n\n**What database would fit:**\nTimescaleDB (PostgreSQL extension for time-series) would be ideal. Market prices are inherently time-series data: timestamp + venue + market + price. The relational layer handles FAQ, users, and config. This gives you one database for both workloads.\n\nSQLite would be a pragmatic middle ground: still a single file, no server to manage, but gives you SQL queries and persistence. For a single-container deployment, SQLite + the existing JSON file would cover 90% of production needs.",
+    "category": "tradeoff",
+    "order": 18,
+    "created_at": "2026-03-23T00:00:00Z",
+    "updated_at": "2026-03-23T00:00:00Z"
   }
 ]

@@ -3,38 +3,100 @@
 <div class="gold-line"></div>
 <p class="subtitle">Markets from different venues that appear to reference the same real-world event.</p>
 
+{{if .Arbitrages}}
+<div style="background:#2a2a00; border:1px solid #5a5a00; border-radius:6px; padding:1rem 1.25rem; margin-bottom:1.5rem;">
+    <h2 style="color:#d4941a; margin-bottom:0.75rem; font-size:1rem;">Potential Arbitrage Opportunities</h2>
+    <p style="font-size:0.8rem; color:#8a8a4a; margin-bottom:1rem;">These are price discrepancies, not guaranteed arbitrage. Fees, slippage, and resolution criteria differences may eliminate the apparent spread.</p>
+    {{range .Arbitrages}}
+    <div style="background:#1e2d47; border:1px solid #2a3f5f; border-radius:4px; padding:0.75rem 1rem; margin-bottom:0.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+            <strong style="color:#ffffff; font-size:0.9rem;">{{.EventTitle}}</strong>
+            <span style="color:#6b7d8f; font-size:0.8rem;"> ({{.Outcome}})</span>
+        </div>
+        <div style="display:flex; gap:1.5rem; align-items:center; font-size:0.85rem;">
+            <span>Buy <span class="badge badge-{{lower .BuyVenue}}">{{.BuyVenue}}</span> @ <span style="color:#22c55e; font-weight:700;">{{price .BuyPrice}}</span></span>
+            <span style="color:#6b7d8f;">&#8594;</span>
+            <span>Sell <span class="badge badge-{{lower .SellVenue}}">{{.SellVenue}}</span> @ <span style="color:#22c55e; font-weight:700;">{{price .SellPrice}}</span></span>
+            <span class="badge badge-confidence">{{pct .Spread}} spread</span>
+        </div>
+    </div>
+    {{end}}
+</div>
+{{end}}
+
 {{if .Matches}}
 {{range .Matches}}
 <div class="match-group">
     <div class="match-header">
-        <div>
+        <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
             <strong style="color:#ffffff;">{{.EventTitle}}</strong>
-            <span class="badge badge-confidence" style="margin-left:0.75rem;">{{pct .Confidence}} confidence</span>
+            <span class="badge badge-confidence">{{pct .Confidence}} confidence</span>
+            {{$title := .EventTitle}}
+            {{if hasKey $.Feedback $title}}
+                {{if eq (getFeedback $.Feedback $title) "up"}}
+                    <span style="font-size:0.8rem; color:#22c55e;">Confirmed good match</span>
+                {{else}}
+                    <span style="font-size:0.8rem; color:#e74c3c;">Flagged as bad match</span>
+                {{end}}
+            {{end}}
         </div>
-        <div style="font-size:0.75rem; color:#6b7d8f;">{{.Method}}</div>
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+            <span style="font-size:0.75rem; color:#6b7d8f;">{{.Method}}</span>
+            <button class="btn btn-sm btn-outline" onclick="voteFeedback('{{.EventTitle}}', 'up', this)" title="Good match" style="padding:0.2rem 0.5rem;">&#x1F44D;</button>
+            <button class="btn btn-sm btn-danger" onclick="voteFeedback('{{.EventTitle}}', 'down', this)" title="Bad match" style="padding:0.2rem 0.5rem;">&#x1F44E;</button>
+        </div>
     </div>
     <div class="match-body">
         <p style="font-size:0.85rem; color:#6b7d8f; margin-bottom:1rem;">{{.Explanation}}</p>
+
+        <!-- Price Comparison Table -->
+        <div style="overflow-x:auto; margin-bottom:1rem;">
+            <table style="min-width:100%;">
+                <thead>
+                    <tr>
+                        <th>Venue</th>
+                        <th>Outcome</th>
+                        <th>Probability</th>
+                        <th>Bid</th>
+                        <th>Ask</th>
+                        <th>Spread</th>
+                        <th>Volume</th>
+                        <th>Liquidity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {{range .Markets}}
+                    {{$mkt := .}}
+                    {{range .Outcomes}}
+                    <tr>
+                        <td><span class="badge badge-{{lower $mkt.VenueSlug}}">{{$mkt.VenueSlug}}</span></td>
+                        <td>{{.Name}}</td>
+                        <td><span class="prob {{if gt .Probability 0.7}}prob-high{{else if gt .Probability 0.4}}prob-mid{{else}}prob-low{{end}}">{{pct .Probability}}</span></td>
+                        <td>{{if gt .BestBid 0}}{{price .BestBid}}{{else}}<span style="color:#4a5f73;">--</span>{{end}}</td>
+                        <td>{{if gt .BestAsk 0}}{{price .BestAsk}}{{else}}<span style="color:#4a5f73;">--</span>{{end}}</td>
+                        <td>
+                            {{if and (gt .BestBid 0) (gt .BestAsk 0)}}
+                                <span style="{{if gt .Spread 0.05}}color:#e74c3c;{{else if gt .Spread 0.02}}color:#d4941a;{{else}}color:#22c55e;{{end}}">{{pct .Spread}}</span>
+                            {{else}}
+                                <span style="color:#4a5f73;">--</span>
+                            {{end}}
+                        </td>
+                        <td>{{dollars $mkt.Volume}}</td>
+                        <td>{{dollars $mkt.Liquidity}}</td>
+                    </tr>
+                    {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Venue Cards (compact) -->
         <div class="price-compare">
             {{range .Markets}}
             <div class="venue-card">
                 <h4><span class="badge badge-{{lower .VenueSlug}}">{{.VenueSlug}}</span></h4>
                 <p style="font-size:0.85rem; color:#6b7d8f; margin:0.5rem 0;">{{.Question}}</p>
-                {{range .Outcomes}}
-                <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-top:0.25rem;">
-                    <span>{{.Name}}</span>
-                    <span>
-                        <span class="prob {{if gt .Probability 0.7}}prob-high{{else if gt .Probability 0.4}}prob-mid{{else}}prob-low{{end}}">{{pct .Probability}}</span>
-                        {{if and (gt .BestBid 0) (gt .BestAsk 0)}}
-                        <span style="color:#4a5f73; font-size:0.8rem;">({{price .BestBid}}/{{price .BestAsk}})</span>
-                        {{end}}
-                    </span>
-                </div>
-                {{end}}
-                <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#4a5f73; margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid #2a3f5f;">
-                    <span>Vol: {{dollars .Volume}}</span>
-                    <span>Liq: {{dollars .Liquidity}}</span>
-                </div>
+                {{if .SourceURL}}<a href="{{.SourceURL}}" target="_blank" style="font-size:0.75rem;">View on venue</a>{{end}}
             </div>
             {{end}}
         </div>
@@ -47,19 +109,32 @@
         <p>No cross-venue matches found.</p>
         <p style="font-size:0.85rem;">Sync markets first, then the matcher will identify equivalent events across venues.</p>
         <button class="btn btn-primary" onclick="syncMarkets(this)" style="margin-top:1rem;">Sync Markets</button>
-        <script>
-        async function syncMarkets(btn) {
-            btn.textContent = 'Syncing...';
-            btn.disabled = true;
-            try {
-                const resp = await fetch('/api/sync', { method: 'POST' });
-                if (resp.ok) { location.reload(); }
-                else { alert('Sync failed: ' + await resp.text()); }
-            } catch (e) { alert('Sync error: ' + e.message); }
-            finally { btn.textContent = 'Sync Markets'; btn.disabled = false; }
-        }
-        </script>
     </div>
 </div>
 {{end}}
+
+<script>
+async function syncMarkets(btn) {
+    btn.textContent = 'Syncing...';
+    btn.disabled = true;
+    try {
+        const resp = await fetch('/api/sync', { method: 'POST' });
+        if (resp.ok) { location.reload(); }
+        else { alert('Sync failed: ' + await resp.text()); }
+    } catch (e) { alert('Sync error: ' + e.message); }
+    finally { btn.textContent = 'Sync Markets'; btn.disabled = false; }
+}
+
+async function voteFeedback(eventTitle, vote, btn) {
+    try {
+        const resp = await fetch('/api/match-feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ event_title: eventTitle, vote: vote })
+        });
+        if (resp.ok) { location.reload(); }
+        else { alert('Feedback failed: ' + await resp.text()); }
+    } catch (e) { alert('Error: ' + e.message); }
+}
+</script>
 {{end}}

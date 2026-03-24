@@ -5,9 +5,9 @@
 <div class="sync-bar">
     <div class="info">
         {{if .LastSync.IsZero}}
-            No data synced yet. Click Sync to fetch markets from all venues.
+            Syncing markets automatically... Refresh in a few seconds.
         {{else}}
-            Last synced: {{timeformat .LastSync}}
+            Last synced: {{timeformat .LastSync}} | Auto-sync every 5 minutes
         {{end}}
     </div>
     <button class="btn btn-primary" onclick="syncMarkets()">Sync Markets</button>
@@ -26,7 +26,53 @@
         <div class="label">Cross-Venue Matches</div>
         <div class="value">{{.TotalMatches}}</div>
     </div>
+    <div class="stat">
+        <div class="label">Potential Arbitrages</div>
+        <div class="value" style="color:#d4941a;">{{len .Arbitrages}}</div>
+    </div>
 </div>
+
+{{if .VenueHealth}}
+<h2>Venue Health</h2>
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:1rem; margin-bottom:2rem;">
+    {{range .VenueHealth}}
+    <div class="card" style="display:flex; align-items:center; gap:1rem;">
+        <div style="width:12px; height:12px; border-radius:50%; flex-shrink:0;
+            background:{{if eq .Status "ok"}}#22c55e{{else if eq .Status "error"}}#e74c3c{{else}}#6b7d8f{{end}};"></div>
+        <div style="flex:1;">
+            <div style="font-weight:700; color:#ffffff;">
+                <span class="badge badge-{{lower .VenueSlug}}">{{.VenueSlug}}</span>
+                {{.VenueName}}
+            </div>
+            <div style="font-size:0.8rem; color:#6b7d8f; margin-top:0.25rem;">
+                {{.MarketsCount}} markets | {{.LatencyMs}}ms
+                {{if .Error}} | <span style="color:#e74c3c;">{{.Error}}</span>{{end}}
+            </div>
+        </div>
+    </div>
+    {{end}}
+</div>
+{{end}}
+
+{{if .Arbitrages}}
+<h2>Arbitrage Alerts</h2>
+<div class="card" style="border-top:3px solid #d4941a;">
+    {{range .Arbitrages}}
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 0; border-bottom:1px solid #2a3f5f; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+            <strong style="color:#ffffff;">{{.EventTitle}}</strong>
+            <span style="color:#6b7d8f; font-size:0.8rem;"> ({{.Outcome}})</span>
+        </div>
+        <div style="font-size:0.85rem;">
+            Buy <span class="badge badge-{{lower .BuyVenue}}">{{.BuyVenue}}</span> @ {{price .BuyPrice}}
+            <span style="color:#6b7d8f; margin:0 0.5rem;">&#8594;</span>
+            Sell <span class="badge badge-{{lower .SellVenue}}">{{.SellVenue}}</span> @ {{price .SellPrice}}
+            <span class="badge badge-confidence" style="margin-left:0.5rem;">{{pct .Spread}}</span>
+        </div>
+    </div>
+    {{end}}
+</div>
+{{end}}
 
 {{if gt .TotalMatches 0}}
 <h2>Detected Matches</h2>

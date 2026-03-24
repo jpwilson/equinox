@@ -87,3 +87,40 @@ type Alternative struct {
 	Market    Market
 	Reason    string // Why it wasn't selected
 }
+
+// VenueHealth tracks the operational status of a venue adapter.
+type VenueHealth struct {
+	VenueSlug    string        `json:"venue_slug"`
+	VenueName    string        `json:"venue_name"`
+	LastFetched  time.Time     `json:"last_fetched"`
+	MarketsCount int           `json:"markets_count"`
+	LatencyMs    int64         `json:"latency_ms"`
+	Error        string        `json:"error,omitempty"`
+	Status       string        `json:"status"` // "ok", "error", "pending"
+}
+
+// ArbitrageOpportunity represents a potential cross-venue arbitrage.
+type ArbitrageOpportunity struct {
+	EventTitle string  `json:"event_title"`
+	Outcome    string  `json:"outcome"`
+	BuyVenue   string  `json:"buy_venue"`
+	BuyPrice   float64 `json:"buy_price"`
+	SellVenue  string  `json:"sell_venue"`
+	SellPrice  float64 `json:"sell_price"`
+	Spread     float64 `json:"spread"`
+	BuyMarket  Market  `json:"buy_market"`
+	SellMarket Market  `json:"sell_market"`
+}
+
+// PriceSnapshot captures market prices at a point in time.
+type PriceSnapshot struct {
+	Timestamp time.Time                       `json:"timestamp"`
+	Prices    map[string]map[string]float64   `json:"prices"` // marketID -> outcome -> probability
+}
+
+// MatchFeedback records user feedback on match quality.
+type MatchFeedback struct {
+	EventTitle string    `json:"event_title"`
+	Vote       string    `json:"vote"` // "up" or "down"
+	Timestamp  time.Time `json:"timestamp"`
+}

@@ -81,6 +81,10 @@ func main() {
 		IdleTimeout:  120 * time.Second,
 	}
 
+	// Start background sync: initial sync + every 5 minutes
+	syncCtx, syncCancel := context.WithCancel(context.Background())
+	srv.StartBackgroundSync(syncCtx, 5*time.Minute)
+
 	// Graceful shutdown
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, os.Interrupt, syscall.SIGTERM)
@@ -92,6 +96,7 @@ func main() {
 		fmt.Printf("  Markets:    http://localhost:%s/markets\n", port)
 		fmt.Printf("  Matches:    http://localhost:%s/matches\n", port)
 		fmt.Printf("  Routing:    http://localhost:%s/routing\n", port)
+		fmt.Printf("  Status:     http://localhost:%s/status\n", port)
 		fmt.Printf("  FAQ:        http://localhost:%s/faq\n", port)
 		fmt.Printf("  Health:     http://localhost:%s/health\n\n", port)
 
@@ -101,6 +106,7 @@ func main() {
 	}()
 
 	<-done
+	syncCancel()
 	log.Println("INFO: shutting down...")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

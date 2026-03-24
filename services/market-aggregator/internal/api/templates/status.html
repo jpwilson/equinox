@@ -1,0 +1,100 @@
+{{define "content"}}
+<h1>Venue Status</h1>
+<div class="gold-line"></div>
+<p class="subtitle">Operational health of connected prediction market venues.</p>
+
+<div class="sync-bar">
+    <div class="info">
+        {{if .LastSync.IsZero}}
+            Waiting for first sync...
+        {{else}}
+            Last synced: {{timeformat .LastSync}} | {{.TotalMarkets}} markets loaded
+        {{end}}
+    </div>
+    <button class="btn btn-primary" onclick="syncMarkets(this)">Sync Now</button>
+</div>
+
+{{if .VenueHealth}}
+<div class="stats">
+    {{range .VenueHealth}}
+    <div class="stat" style="border-top-color: {{if eq .Status "ok"}}#22c55e{{else if eq .Status "error"}}#e74c3c{{else}}#6b7d8f{{end}};">
+        <div class="label">{{.VenueName}}</div>
+        <div class="value" style="font-size:1.5rem;">
+            {{if eq .Status "ok"}}
+                <span style="color:#22c55e;">ONLINE</span>
+            {{else if eq .Status "error"}}
+                <span style="color:#e74c3c;">ERROR</span>
+            {{else}}
+                <span style="color:#6b7d8f;">PENDING</span>
+            {{end}}
+        </div>
+    </div>
+    {{end}}
+</div>
+
+<h2>Venue Details</h2>
+{{range .VenueHealth}}
+<div class="card">
+    <h3>
+        <span class="badge badge-{{lower .VenueSlug}}">{{.VenueSlug}}</span>
+        {{.VenueName}}
+    </h3>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:1rem; margin-top:0.75rem;">
+        <div>
+            <div style="font-size:0.7rem; color:#6b7d8f; text-transform:uppercase; letter-spacing:0.5px;">Status</div>
+            <div style="font-size:1.1rem; font-weight:700; margin-top:0.25rem;">
+                {{if eq .Status "ok"}}
+                    <span style="color:#22c55e;">Healthy</span>
+                {{else if eq .Status "error"}}
+                    <span style="color:#e74c3c;">Failed</span>
+                {{else}}
+                    <span style="color:#6b7d8f;">Pending</span>
+                {{end}}
+            </div>
+        </div>
+        <div>
+            <div style="font-size:0.7rem; color:#6b7d8f; text-transform:uppercase; letter-spacing:0.5px;">Markets Fetched</div>
+            <div style="font-size:1.1rem; font-weight:700; color:#ffffff; margin-top:0.25rem;">{{.MarketsCount}}</div>
+        </div>
+        <div>
+            <div style="font-size:0.7rem; color:#6b7d8f; text-transform:uppercase; letter-spacing:0.5px;">Response Time</div>
+            <div style="font-size:1.1rem; font-weight:700; margin-top:0.25rem;
+                {{if gt .LatencyMs 5000}}color:#e74c3c;{{else if gt .LatencyMs 2000}}color:#d4941a;{{else}}color:#22c55e;{{end}}">
+                {{.LatencyMs}}ms
+            </div>
+        </div>
+        <div>
+            <div style="font-size:0.7rem; color:#6b7d8f; text-transform:uppercase; letter-spacing:0.5px;">Last Fetched</div>
+            <div style="font-size:1.1rem; font-weight:700; color:#ffffff; margin-top:0.25rem;">{{timeformat .LastFetched}}</div>
+        </div>
+    </div>
+    {{if .Error}}
+    <div style="margin-top:1rem; padding:0.75rem; background:#2a1515; border:1px solid #5a2020; border-radius:4px; color:#e74c3c; font-size:0.85rem;">
+        Error: {{.Error}}
+    </div>
+    {{end}}
+</div>
+{{end}}
+
+{{else}}
+<div class="card">
+    <div class="empty-state">
+        <p>No venue health data yet.</p>
+        <p style="font-size:0.85rem;">Data will appear after the first sync completes.</p>
+    </div>
+</div>
+{{end}}
+
+<script>
+async function syncMarkets(btn) {
+    btn.textContent = 'Syncing...';
+    btn.disabled = true;
+    try {
+        const resp = await fetch('/api/sync', { method: 'POST' });
+        if (resp.ok) { location.reload(); }
+        else { alert('Sync failed: ' + await resp.text()); }
+    } catch (e) { alert('Sync error: ' + e.message); }
+    finally { btn.textContent = 'Sync Now'; btn.disabled = false; }
+}
+</script>
+{{end}}
